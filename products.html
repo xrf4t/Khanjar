@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop Fragrances — KHANJAR</title>
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script defer src="assets/js/data.js"></script>
+  <script defer src="assets/js/app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body x-data="KhanjarCatalog()">
+  <div class="notice-bar">
+    <div class="notice-track" x-text="config.noticeText"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="nav-left">
+        <a href="index.html">Home</a>
+        <a href="products.html" style="color:var(--gold);">Shop</a>
+        <a href="cart.html">Cart</a>
+      </div>
+      <button class="mobile-menu-btn" @click="$store.shop.mobileMenuOpen = !$store.shop.mobileMenuOpen">☰</button>
+      <a href="index.html" class="brand-logo-link">
+        <img src="assets/images/khanjar-logo-gold.png" alt="KHANJAR" />
+      </a>
+      <div class="nav-right">
+        <button class="icon-btn" @click="$store.shop.cartDrawerOpen = true">
+          <span>Cart</span>
+          <span class="cart-badge" x-text="$store.shop.cartCount"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title" x-text="selectedCategory ? selectedCategory : 'All KHANJAR Fragrances'"></h1>
+          <p class="section-subtitle"><span x-text="filteredProducts.length"></span> fragrances found</p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <select x-model="sortBy" style="padding:9px 14px; border-radius:999px; border:1px solid #d9cfb8; font-family:inherit;">
+            <option value="default">Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="catalog-layout">
+        <aside class="sidebar-box">
+          <h3 style="margin:0 0 12px; font-size:16px;">Search</h3>
+          <input type="text" x-model="searchTerm" placeholder="Filter by name or note..." style="width:100%; padding:10px 12px; border:1px solid #d9cfb8; border-radius:8px; margin-bottom:20px; font-family:inherit;" />
+
+          <h3 style="margin:0 0 12px; font-size:16px;">Categories</h3>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:22px;">
+            <button @click="selectedCategory = ''" :style="selectedCategory === '' ? 'font-weight:700; color:#9c7a2c;' : ''" style="text-align:left; background:none; border:none; padding:4px 0; cursor:pointer; font-family:inherit;">All Categories</button>
+            <template x-for="c in categories" :key="c.id">
+              <button @click="selectedCategory = c.name" :style="selectedCategory.toLowerCase() === c.name.toLowerCase() ? 'font-weight:700; color:#9c7a2c;' : ''" style="text-align:left; background:none; border:none; padding:4px 0; cursor:pointer; font-family:inherit; display:flex; justify-content:space-between;">
+                <span x-text="c.name"></span>
+                <span style="color:#888;" x-text="'(' + countForCategory(c.name) + ')'"></span>
+              </button>
+            </template>
+          </div>
+
+          <h3 style="margin:0 0 8px; font-size:16px;">Max Price (6 ML): ৳ <span x-text="maxPrice"></span></h3>
+          <input type="range" min="400" max="1600" step="50" x-model.number="maxPrice" style="width:100%;" />
+        </aside>
+
+        <div class="products-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <template x-for="p in filteredProducts" :key="p.id">
+            <div class="product-card">
+              <a :href="'product.html?slug=' + p.slug" class="product-thumb">
+                <img :src="p.image" :alt="p.name" />
+                <span class="badge-oos" x-show="!p.inStock">Out of Stock</span>
+              </a>
+              <div class="product-body">
+                <span class="product-cat" x-text="p.category"></span>
+                <a :href="'product.html?slug=' + p.slug" class="product-title" x-text="p.name"></a>
+                <p class="product-notes" x-text="p.shortNotes"></p>
+                <div class="product-price-row">
+                  <span class="price-current" x-text="config.currency + ' ' + p.variants[1].price"></span>
+                  <span class="price-old" x-show="p.variants[1].oldPrice" x-text="config.currency + ' ' + p.variants[1].oldPrice"></span>
+                </div>
+                <div class="product-actions">
+                  <button class="btn-dark" :disabled="!p.inStock" @click="$store.shop.addToCart(p)" x-text="p.inStock ? 'Add to Cart' : 'Sold Out'"></button>
+                  <a :href="'product.html?slug=' + p.slug" class="btn-outline-gold" style="padding:8px 14px; color:#1b1d18; border-color:#d9cfb8;">View</a>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom" style="border-top:none; padding-top:0;">
+      <span>© 2026 KHANJAR — Born To Luxury</span>
+      <span>Keraniganj, Dhaka. • 01886676559</span>
+    </div>
+  </footer>
+
+  <!-- Cart Drawer -->
+  <div class="drawer-backdrop" x-show="$store.shop.cartDrawerOpen" x-transition @click.self="$store.shop.cartDrawerOpen = false" style="display:none;">
+    <div class="cart-drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid #eee;">
+        <strong style="font-size:18px;">My Cart (<span x-text="$store.shop.cartCount"></span>)</strong>
+        <button @click="$store.shop.cartDrawerOpen = false" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+      </div>
+      <div style="flex:1; overflow:auto; padding:14px 0;">
+        <template x-for="item in $store.shop.cart" :key="item.key">
+          <div style="display:flex; gap:12px; padding:12px 0; border-bottom:1px solid #f0ece1;">
+            <img :src="item.image" :alt="item.name" style="width:60px; height:64px; border-radius:8px; object-fit:cover;" />
+            <div style="flex:1;">
+              <div style="font-weight:600; font-size:14px;" x-text="item.name"></div>
+              <div style="font-size:12px; color:#666;" x-text="item.size + ' • ৳ ' + item.price"></div>
+              <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+                <button @click="$store.shop.updateQty(item.key, -1)" style="width:26px; height:26px; border:1px solid #ddd; background:#fff; border-radius:6px;">−</button>
+                <span x-text="item.qty"></span>
+                <button @click="$store.shop.updateQty(item.key, 1)" style="width:26px; height:26px; border:1px solid #ddd; background:#fff; border-radius:6px;">+</button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div style="border-top:1px solid #eee; padding-top:14px;">
+        <a href="cart.html" class="btn-dark" style="width:100%; justify-content:center;">Go to Cart (৳ <span x-text="$store.shop.cartSubtotal"></span>)</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

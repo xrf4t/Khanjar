@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Cart — KHANJAR</title>
+  <link rel="icon" type="image/png" href="assets/images/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script defer src="assets/js/data.js"></script>
+  <script defer src="assets/js/app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body x-data="{ config: window.KHANJAR_CONFIG, customerName: '', customerPhone: '', customerAddress: '', orderPlaced: false }">
+  <div class="notice-bar">
+    <div class="notice-track" x-text="config.noticeText"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="nav-left">
+        <a href="index.html">Home</a>
+        <a href="products.html">Shop</a>
+        <a href="cart.html" style="color:var(--gold);">Cart</a>
+      </div>
+      <button class="mobile-menu-btn" @click="$store.shop.mobileMenuOpen = !$store.shop.mobileMenuOpen">☰</button>
+      <a href="index.html" class="brand-logo-link">
+        <img src="assets/images/khanjar-logo-gold.png" alt="KHANJAR" />
+      </a>
+      <div class="nav-right">
+        <a href="products.html" class="btn-outline-gold" style="padding:8px 16px;">Continue Shopping</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <h1 class="section-title" style="margin-bottom:24px;">01 My Cart &amp; 02 Quick Checkout</h1>
+
+      <template x-if="$store.shop.cart.length === 0 && !orderPlaced">
+        <div class="sidebar-box" style="text-align:center; padding:48px;">
+          <p style="color:#666; margin-bottom:18px;">Your KHANJAR shopping cart is currently empty.</p>
+          <a href="products.html" class="btn-gold">Browse Fragrances</a>
+        </div>
+      </template>
+
+      <template x-if="orderPlaced">
+        <div class="sidebar-box" style="text-align:center; padding:48px; border-color:var(--gold);">
+          <h2 style="color:var(--green-badge); margin-top:0;">Order Ready!</h2>
+          <p>Thank you for choosing <strong>KHANJAR — Born To Luxury</strong>. Complete your order directly via WhatsApp or call <strong>01886676559</strong>.</p>
+          <a href="products.html" class="btn-gold">Back to Shop</a>
+        </div>
+      </template>
+
+      <div class="catalog-layout" style="grid-template-columns: 1.4fr 1fr;" x-show="$store.shop.cart.length > 0">
+        <div class="sidebar-box">
+          <template x-for="item in $store.shop.cart" :key="item.key">
+            <div style="display:flex; gap:14px; padding:16px 0; border-bottom:1px solid #f0ece1; align-items:center;">
+              <img :src="item.image" :alt="item.name" style="width:72px; height:76px; border-radius:10px; object-fit:cover;" />
+              <div style="flex:1;">
+                <a :href="'product.html?slug=' + item.slug" style="font-weight:600;" x-text="item.name"></a>
+                <div style="font-size:13px; color:#666;" x-text="item.size + ' • SKU: ' + item.sku"></div>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; margin-top:6px; cursor:pointer;">
+                  <input type="checkbox" :checked="item.giftBox" @change="$store.shop.toggleGiftBox(item.key)" />
+                  Add Gift Box &amp; Bag (+ ৳ 50)
+                </label>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button @click="$store.shop.updateQty(item.key, -1)" style="width:28px; height:28px; border:1px solid #ddd; background:#fff; border-radius:6px;">−</button>
+                <span x-text="item.qty"></span>
+                <button @click="$store.shop.updateQty(item.key, 1)" style="width:28px; height:28px; border:1px solid #ddd; background:#fff; border-radius:6px;">+</button>
+              </div>
+              <div style="min-width:85px; text-align:right; font-weight:600;" x-text="'৳ ' + ((item.price + (item.giftBox ? 50 : 0)) * item.qty)"></div>
+            </div>
+          </template>
+          <div style="margin-top:16px; display:flex; justify-content:space-between;">
+            <button @click="$store.shop.clearCart()" style="background:none; border:none; color:#b83333; cursor:pointer;">Clear Cart</button>
+          </div>
+        </div>
+
+        <div class="sidebar-box">
+          <h3 style="margin-top:0;">Cart Summary</h3>
+          <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+            <span>Subtotal</span>
+            <strong x-text="'৳ ' + $store.shop.cartSubtotal"></strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:18px; font-size:13px; color:#666;">
+            <span>Delivery</span>
+            <span x-text="$store.shop.cartSubtotal >= 2000 ? 'Free' : 'Standard Charge'"></span>
+          </div>
+
+          <div style="display:grid; gap:10px; margin-bottom:16px;">
+            <input type="text" x-model="customerName" placeholder="Your Full Name" style="padding:10px 12px; border:1px solid #d9cfb8; border-radius:8px; font-family:inherit;" />
+            <input type="text" x-model="customerPhone" placeholder="Phone Number" style="padding:10px 12px; border:1px solid #d9cfb8; border-radius:8px; font-family:inherit;" />
+            <textarea x-model="customerAddress" placeholder="Delivery Address" rows="2" style="padding:10px 12px; border:1px solid #d9cfb8; border-radius:8px; font-family:inherit;"></textarea>
+          </div>
+
+          <a :href="$store.shop.whatsappOrderUrl('Order for KHANJAR:\nName: ' + customerName + '\nPhone: ' + customerPhone + '\nAddress: ' + customerAddress + '\nItems:\n' + $store.shop.cart.map(i => '- ' + i.name + ' (' + i.size + ') x' + i.qty + (i.giftBox ? ' + Gift Box' : '')).join('\n') + '\nSubtotal: ৳ ' + $store.shop.cartSubtotal)" target="_blank" rel="noopener" class="btn-gold" style="width:100%; justify-content:center; margin-bottom:10px;">
+            Confirm Order via WhatsApp
+          </a>
+          <a href="tel:01886676559" class="btn-dark" style="width:100%; justify-content:center;">Call 01886676559</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom" style="border-top:none; padding-top:0;">
+      <span>© 2026 KHANJAR — Born To Luxury</span>
+      <span>Keraniganj, Dhaka. • 01886676559</span>
+    </div>
+  </footer>
+</body>
+</html>
