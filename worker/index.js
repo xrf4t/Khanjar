@@ -64,8 +64,8 @@ async function saveOrder(req,env,url){
   // place: the zone follows from the district and thana, not from what the browser says
   const div=BD.find(x=>x.n===b.div),dist=div?.d.find(x=>x.n===b.dist);if(!dist)return fail(400,'invalid');
   const city=dist.n==='Dhaka'&&CITY.some(x=>x[0]===b.thana),upa=dist.u.some(x=>x[0]===b.thana);
-  if(b.thana&&!city&&!upa||!['in','out'].includes(b.zone))return fail(400,'invalid');
-  const zone=dist.n!=='Dhaka'||upa?'out':city?'in':b.zone;if(zone!==b.zone)return fail(400,'invalid');
+  if(!city&&!upa&&(b.thana||dist.n==='Dhaka'))return fail(400,'invalid'); // in Dhaka district the thana decides the charge
+  const zone=city?'in':'out';if(zone!==b.zone)return fail(400,'invalid');
   const S=await loadStore(env),B=S.business;
   if(b.pay!=='cod'&&(!S.payments[b.pay]||!S.payments[b.pay].on||f.sender.length<3||f.trx.length<4))return fail(400,'invalid');
   if(b.pay==='cod')f.sender=f.trx='';
