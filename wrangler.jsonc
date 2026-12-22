@@ -2,5 +2,12 @@
   // Tells Cloudflare to put the "site" folder online at khanjar.bron-to-luxury.workers.dev
   "name": "khanjar",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./site", "not_found_handling": "404-page" }
+  "assets": { "directory": "./site", "not_found_handling": "404-page" },
+  // Keeps Cloudflare's logging on each time the site is updated
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "enabled": true, "head_sampling_rate": 1, "persist": true, "invocation_logs": true },
+    "traces": { "enabled": false, "persist": true, "head_sampling_rate": 1 }
+  }
 }
