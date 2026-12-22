@@ -1,0 +1,5 @@
+-- Payment methods with no account details yet start switched off, so customers never see an empty box. Turn each on in the panel's Settings once its number or bank details are added.
+UPDATE settings SET data = json_set(data, '$.payments.bkash.on', json('false')) WHERE id = 1 AND coalesce(json_extract(data, '$.payments.bkash.en'), '') = '' AND coalesce(json_extract(data, '$.payments.bkash.bn'), '') = '';
+UPDATE settings SET data = json_set(data, '$.payments.nagad.on', json('false')) WHERE id = 1 AND coalesce(json_extract(data, '$.payments.nagad.en'), '') = '' AND coalesce(json_extract(data, '$.payments.nagad.bn'), '') = '';
+UPDATE settings SET data = json_set(data, '$.payments.rocket.on', json('false')) WHERE id = 1 AND coalesce(json_extract(data, '$.payments.rocket.en'), '') = '' AND coalesce(json_extract(data, '$.payments.rocket.bn'), '') = '';
+UPDATE settings SET data = json_set(data, '$.payments.bank.on', json('false')) WHERE id = 1 AND coalesce(json_extract(data, '$.payments.bank.en'), '') = '' AND coalesce(json_extract(data, '$.payments.bank.bn'), '') = '';

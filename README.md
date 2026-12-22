@@ -11,6 +11,24 @@
 - **Out of stock:** add `"out": true` to a product, or delete it when the product is back.
 - **Put it online:** upload everything inside `site/`.
 - **Checkout:** the page is built in `src/build.mjs` and works through the checkout part of `src/app.js`. Orders are sent as a WhatsApp message.
-- **Connect payments later:** see the note above the checkout part in `src/app.js`.
+- **bKash, Nagad, Rocket and bank details:** fill in `payments` in `src/store.json`, then run `node src/build.mjs`. Until then the checkout shows a placeholder.
 - **Divisions, districts and upazilas:** `src/bd.js`.
 - **Put it on Cloudflare:** `wrangler.jsonc` is ready for the Worker named `khanjar`. It puts the `site` folder online.
+
+## Admin panel (`/admin`)
+
+The panel and the order saving run in `worker/`, with a Cloudflare D1 database. `migrations/` holds its tables, the 8 original products and the starting settings.
+
+Going live, in this order:
+1. Create the database `khanjar` and write its id in `wrangler.jsonc` (`NOT-CREATED-YET` now).
+2. Fill it: `npx wrangler d1 migrations apply khanjar --remote`.
+3. Deploy. `/admin` then shows a page that turns a password into a code, inside the browser.
+4. In Cloudflare: Workers & Pages, khanjar, Settings, Variables and Secrets. Add the secrets `ADMIN_LOGIN_ID` and `ADMIN_PASSWORD_HASH` (the code).
+
+Never put either one in this repository. After this version is live, products and settings are changed in the panel, not in `src/store.json`.
+
+Going back: Cloudflare, khanjar, Deployments, Rollback restores the code only. The data has its own history: `npx wrangler d1 time-travel restore khanjar --timestamp=...` (7 days on the free plan).
+
+Test site: pushing to the `staging` branch updates `khanjar-staging` (`wrangler.staging.jsonc`), which has its own database and its own two secrets. Nothing there reaches the live shop.
+
+Local test: put test secrets in `.dev.vars` (never committed), then `npx wrangler d1 migrations apply khanjar --local` and `npx wrangler dev`.

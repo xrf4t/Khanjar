@@ -1,89 +1,22 @@
 // Builds the whole website. Run: node src/build.mjs
 import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath} from 'node:url';
-import {T} from './text.mjs';
+import {store,esc,json,head,doc} from './render.mjs';import {sitemap,robots} from './share.mjs';
 const src=path.dirname(fileURLToPath(import.meta.url)), root=path.join(src,'..'), out=path.join(root,'site'), prev=process.argv[2]; // optional folder for the one-page preview
-const data=JSON.parse(fs.readFileSync(process.env.STORE||path.join(src,'store.json'),'utf8')), B=data.business, P=data.products;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const svg=n=>fs.readFileSync(path.join(src,n+'.svg'),'utf8').replace('<svg','<svg aria-hidden="true"');
-const icon={cart:'<path d="M3 4h2l2.2 11h10.6L20 7H6"/><circle cx="9" cy="19" r="1.3"/><circle cx="16" cy="19" r="1.3"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',menu:'<path d="M4 8h16M4 16h16"/>',plus:'<path d="M12 5v14M5 12h14"/>',l:'<path d="m14 6-6 6 6 6"/>',r:'<path d="m10 6 6 6-6 6"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>'};
-const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${icon[n]}</svg>`;
-const pages=['index','shop','checkout',...P.map(p=>'product-'+p.id),'about','contact','privacy-policy','refund-policy','terms','404'];
-
-function site(lang,preview){
-  const num=n=>new Intl.NumberFormat(lang==='bn'?'bn-BD':'en-US').format(n), t=JSON.parse(JSON.stringify(T[lang]).replaceAll('{free}',num(B.freeDeliveryFrom)).replaceAll('{gift}',num(B.giftBox))), a=preview||lang==='en'?'assets/':'../assets/';
-  const L=(pg,sub='',lg=lang)=>preview?`#${lg}-${pg}${sub?'--'+sub:''}`:(lg===lang?'':lg==='bn'?'bn/':'../')+pg+'.html'+(sub?'#'+sub:'');
-  const def=p=>Math.max(0,p.sizes.findIndex(s=>s.price!=null)), nm=p=>lang==='bn'&&p.nameBn||p.name, todo=v=>v?esc(v):`<span class="todo">${t.todo}</span>`;
-  const mail=(s='')=>`<a class="mail" href="mailto:${B.email}${s?'?subject='+encodeURIComponent(s):''}">${B.email}</a>`;
-  const charge=`${t.inD} ৳${num(B.deliveryInsideDhaka)}, ${t.outD} ৳${num(B.deliveryOutsideDhaka)}`;
-  const meta=(p,s=p.sizes[def(p)])=>s.price==null?(s.ml==null?t.bothSoon:`${num(s.ml)} ${t.ml} · ${t.priceSoon}`):`${s.ml==null?t.sizeSoon:num(s.ml)+' '+t.ml} · ${s.was?`<s>৳${num(s.was)}</s> `:''}<b>৳${num(s.price)}</b>`;
-  const pic=(p,eager)=>p.photo?`<img src="${a}img/${p.id}.webp" alt="${esc(p.name)}" ${eager?'':'loading="lazy"'}>`:`<span class="nophoto">${svg('mark')}<small>${t.photoSoon}</small></span>`;
-  const wn=B.whatsapp.replace(/\D/g,''),wa=(cls,kind,id='')=>`<${wn?`a href="https://wa.me/${wn}" target="_blank" rel="noopener"`:'button'} class="btn ${cls}" data-wa="${kind}" ${id?`data-id="${id}"`:''}>${kind==='hi'?t.waAsk:kind==='back'?t.askBack:t.wa}</${wn?'a':'button'}>`;
-  const card=p=>`<li class="card" data-cats="${p.cats.join(' ')}" data-q="${esc((nm(p)+' '+p.name+' '+p.search+' '+(p.notes||'')+' '+(p.notesBn||'')).toLowerCase())}"><a href="${L('product-'+p.id)}"><span class="shot">${p.out?`<em class="tag off">${t.out}</em>`:p.popular?`<em class="tag">${t.popular}</em>`:p.sizes.some(s=>s.was)?`<em class="tag">${t.offer}</em>`:''}${pic(p)}</span><h3>${esc(nm(p))}</h3><p>${t[p.type]} · ${meta(p)}</p></a>${p.out?`<button class="btn line" disabled>${t.out}</button>`:`<button class="btn line" data-add="${p.id}" aria-label="${t.add}: ${esc(nm(p))}">${t.add}</button>`}</li>`;
-  const line=['khamrah-waha','mukhallat-ahmar','khamrah-qahwah','hawas-fire','marsh-mellow','badeeh-al-oudh','dior-sauvage'].map(i=>P.find(p=>p.id===i)).filter(p=>p&&p.photo&&!p.out);
-  const catImg={perfumes:'trio-900',arabian:'mukhallat-stone-900',attars:'attars-900',inspired:'dior-sauvage'};
-  const policy=(h,pg,extra='')=>`<article class="doc"><h1>${h}</h1><p class="muted">${t.updated}</p><p class="lead">${pg.intro}</p>${pg.table?`<table><thead><tr>${pg.table[0].map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${pg.table.slice(1).map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</tbody></table>`:''}${pg.s.map(([h2,ps])=>`<h2>${h2}</h2>${ps.map(x=>`<p>${x==='@names'?t.names:x==='@free'?t.freeP:x==='@charge'?`${t.charge}: ${charge}${lang==='bn'?'।':'.'}`:x==='@refund'?`<a href="${L('refund-policy')}">${t.retL}</a>`:x}</p>`).join('')}`).join('')}${extra}<h2>${t.contactH}</h2>${details}</article>`;
-  const details=`<dl class="biz"><div><dt>${t.businessName}</dt><dd>${B.name}</dd></div><div><dt>${t.email}</dt><dd>${mail()}</dd></div><div><dt>${t.phone}</dt><dd>${B.whatsapp?`<a href="tel:${B.whatsapp.replace(/[^+\d]/g,'')}">${esc(B.whatsapp)}</a>`:todo('')}</dd></div><div><dt>${t.address}</dt><dd>${B.address?esc(lang==='bn'&&B.addressBn||B.address)+', ':''}${t.city}${B.address?'':` <span class="todo">${t.fullAddr}</span>`}</dd></div>${B.licence?`<div><dt>${t.licence}</dt><dd>${esc(B.licence)}</dd></div>`:''}</dl>`;
-  const header=pg=>`<header class="top"><a class="logo" href="${L('index')}" aria-label="Khanjar, ${t.home}">${svg('wordmark')}</a>
-<nav id="nav" aria-label="${t.menu}">${[['shop',''],['shop','attars'],['about',''],['contact','']].map(([p,s])=>`<a href="${L(p,s)}"${pg===p&&!s?' aria-current="page"':''}>${t.nav[s||p]}</a>`).join('')}</nav>
-<div class="tools"><a class="sq" lang="${t.otherLang}" data-lang href="${L(pg,'',t.otherLang)}">${t.other}</a><a class="sq ico" href="${L('shop','search')}" aria-label="${t.search}">${ic('search')}</a><button class="sq ico" data-cart aria-label="${t.cart}">${ic('cart')}<b class="n" hidden></b></button><button class="sq ico burger" data-menu aria-expanded="false" aria-controls="nav" aria-label="${t.menu}">${ic('menu')}</button></div></header>`;
-  const footer=`<footer><div class="wrap"><div class="flogo">${svg('logo')}<p>${t.foot}</p></div>
-<div><h2>${t.shopCol}</h2>${Object.entries(t.cats).map(([k,v])=>`<a href="${L('shop',k==='all'?'':k)}">${v}</a>`).join('')}</div>
-<div><h2>${t.helpCol}</h2><a href="${L('about')}">${t.nav.about}</a><a href="${L('contact')}">${t.nav.contact}</a>${mail()}${B.facebook?`<a href="${esc(B.facebook)}">Facebook</a>`:''}${B.instagram?`<a href="${esc(B.instagram)}">Instagram</a>`:''}</div>
-<div><h2>${t.polCol}</h2><a href="${L('privacy-policy')}">${t.privacy}</a><a href="${L('refund-policy')}">${t.refund}</a><a href="${L('terms')}">${t.terms}</a></div></div>
-<p class="wrap legal">© 2026 ${B.name}, ${t.city}. ${t.names}</p></footer>`;
-  const help=`<section class="help wrap"><div><h2>${t.revH}</h2><p>${t.revP} ${mail('Review')}</p><a class="btn line" href="mailto:${B.email}?subject=Review">${t.revB}</a></div><div class="dark"><h2>${t.helpH}</h2><p>${t.helpP}</p>${wa('gold','hi')}</div></section>`;
-  const main={
-  index:`<div class="frame"><div class="sheet">@header<section class="hero" aria-label="${t.gridH}"><p class="kick" lang="en">${t.tagline}</p><h1>${t.h1}</h1>
-<div class="lineup" data-line tabindex="0" role="group" aria-label="${t.gridH}">${line.map((p,i)=>`<button class="b${p.cats.includes('attars')?' sm':''}" data-i="${i}" aria-label="${esc(nm(p))}">${pic(p,1)}</button>`).join('')}<button class="plus" data-add="" aria-label="${t.add}">${ic('plus')}</button></div>
-<div class="cap"><button class="sq ico" data-step="-1" aria-label="${t.prev}">${ic('l')}</button><div class="caps" aria-live="polite">${line.map((p,i)=>`<div data-c="${i}" data-id="${p.id}" hidden><h2><a href="${L('product-'+p.id)}">${esc(nm(p))}</a></h2><p>${t[p.type]} · ${meta(p)}</p></div>`).join('')}</div><button class="sq ico" data-step="1" aria-label="${t.next}">${ic('r')}</button></div></section></div>
-<ul class="facts">${t.facts.map(f=>`<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ul></div>
-<section class="wrap"><h2 class="big">${t.catsH}</h2><ul class="arches">${Object.keys(catImg).map(k=>`<li><a href="${L('shop',k)}"><span class="arch ${k}"><img src="${a}img/${catImg[k]}.webp" alt="" loading="lazy"></span><b>${t.cats[k]}</b></a></li>`).join('')}</ul></section>
-<section class="wrap"><div class="row"><h2 class="big">${t.gridH}</h2><a href="${L('shop')}">${t.seeAll}</a></div><ul class="grid">${P.map(card).join('')}</ul></section>
-<section class="promo"><img src="${a}img/mukhallat-box.webp" srcset="${a}img/mukhallat-box-900.webp 900w, ${a}img/mukhallat-box.webp 1800w" sizes="(max-width:900px) 100vw, 58vw" alt="Mukhallat Ahmar" loading="lazy"><div><h2>${t.promoH}</h2><p>${t.promoP}</p><a class="btn gold" href="${L('product-mukhallat-ahmar')}">${t.promoB}</a></div></section>${help}`,
-  shop:`<section class="wrap shop" data-shop><h1>${t.shopH}</h1><p class="lead">${t.shopP}</p><div class="bar"><div class="chips" role="group" aria-label="${t.filter}">${Object.entries(t.cats).map(([k,v])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${v}</button>`).join('')}</div><input type="search" id="q-${lang}" placeholder="${t.searchPh}" aria-label="${t.searchPh}"></div><p class="muted" data-count aria-live="polite"></p><ul class="grid">${P.map(card).join('')}</ul><div class="none" hidden><p>${t.none}</p><button class="btn line" data-clear>${t.clear}</button></div></section>`,
-  checkout:(()=>{const c=t.co,opt=`<small>(${c.opt})</small>`,must='<i aria-hidden="true">*</i>',err=k=>`<p class="err" id="e-${lang}-${k}" data-e="${k}" hidden></p>`;
-    const at=k=>`id="f-${lang}-${k}" data-f="${k}" aria-describedby="e-${lang}-${k}"`,lab=(k,x,o)=>`<label for="f-${lang}-${k}">${x} ${o?opt:must}</label>`,req='aria-required="true"';
-    const sel=(k,o)=>`<div class="fld">${lab(k,c[k],o)}<select ${at(k)} ${o?'':req}></select>${o?'':err(k)}</div>`;
-    const pay=(v,x,p,on)=>`<label class="opt"><input type="radio" name="pay-${lang}" value="${v}"${on?' checked':' disabled'}><span><b>${x}</b><small>${p}</small></span></label>`;
-    const link=(pg,x)=>`<a href="${L(pg)}">${x}</a>`;
-    return `<section class="wrap co" data-checkout><h1 tabindex="-1">${c.h}</h1><div class="none" data-none hidden><p></p><a class="btn gold" href="${L('shop')}">${t.go}</a></div><div class="done" data-done hidden></div>
-<form class="cols" novalidate hidden><div>
-<div class="panel"><h2>${c.review}</h2><ul class="rev" data-review></ul></div>
-<div class="panel"><h2>${c.ship}</h2>
-<div class="two"><div class="fld">${lab('name',c.name)}<input ${at('name')} ${req} autocomplete="name" maxlength="80" placeholder="${c.phName}">${err('name')}</div>
-<div class="fld">${lab('phone',c.phone)}<span class="tel"><span>+88</span><input ${at('phone')} ${req} type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="${c.phPhone}"></span>${err('phone')}</div></div>
-<div class="fld">${lab('email',c.email,1)}<input ${at('email')} type="email" autocomplete="email" maxlength="120" placeholder="${c.phEmail}">${err('email')}</div>
-<div class="two">${sel('div')}${sel('dist')}</div><div class="fld"><label for="f-${lang}-thana">${c.thana} <small data-opt>(${c.opt})</small><i aria-hidden="true" data-must hidden>*</i></label><select ${at('thana')}></select>${err('thana')}</div><p class="muted">${c.zoneHint}</p>
-<div class="fld">${lab('addr',c.addr)}<textarea ${at('addr')} ${req} rows="2" autocomplete="street-address" maxlength="200" placeholder="${c.phAddr}"></textarea>${err('addr')}</div></div></div>
-<div><div class="panel"><fieldset class="pay"><legend><h2>${c.pay}</h2></legend>${pay('cod',c.cod,c.codP,1)}${pay('bkash',c.bkash,c.soon)}${pay('online',c.online,c.soon)}</fieldset></div>
-<div class="panel sumbox"><h2>${c.sum}</h2><label class="gift"><input type="checkbox" data-allgift><span>${c.giftAll} <b>${t.giftEach}</b></span></label><div class="lines" data-sum aria-live="polite"></div></div>
-<div class="panel"><div class="fld">${lab('notes',c.notes,1)}<textarea ${at('notes')} rows="3" maxlength="200" placeholder="${c.phNotes}"></textarea><p class="muted" data-left id="e-${lang}-notes"></p></div></div>
-<label class="gift agree"><input type="checkbox" data-f="agree" aria-describedby="e-${lang}-agree" ${req}><span>${c.agree.replace('{terms}',link('terms',c.aTerms)).replace('{privacy}',link('privacy-policy',c.aPrivacy)).replace('{refund}',link('refund-policy',c.aRefund))}</span></label>${err('agree')}
-<p class="err" role="alert" data-fix hidden>${c.fix}</p><button class="btn gold place" type="button" data-place>${c.place}</button><p class="muted">${c.placeP}</p></div></form></section>`})(),
-  about:`<section class="wrap split"><div><h1>${t.aboutH}</h1>${t.about.map(x=>`<p>${x}</p>`).join('')}<a class="btn gold" href="${L('shop')}">${t.go}</a></div><img class="archimg" src="${a}img/decanter.webp" srcset="${a}img/decanter-900.webp 900w, ${a}img/decanter.webp 1800w" sizes="(max-width:520px) 100vw, 460px" alt=""></section><section class="wrap split name"><div class="bigmark">${svg('logo')}</div><div><h2 class="big">${t.logoH}</h2><p>${t.logoP}</p></div></section>`,
-  contact:`<section class="wrap split"><div><h1>${t.contactH}</h1><p class="lead">${t.contactP}</p>${wa('gold','hi')}</div><div>${details}</div></section>`,
-  'privacy-policy':policy(t.privacy,t.privacyPage),'refund-policy':policy(t.refund,t.refundPage),terms:policy(t.terms,t.termsPage),
-  404:`<section class="wrap nf"><h1>${t.nfH}</h1><p>${t.nfP}</p><a class="btn gold" href="${L('shop')}">${t.go}</a></section>`};
-  for(const p of P){const rel=P.filter(x=>x!==p&&x.cats.some(c=>p.cats.includes(c))).slice(0,4);
-    main['product-'+p.id]=`<section class="wrap product" data-product="${p.id}"><div class="pics"><div class="stage">${pic(p,1)}</div>${(p.gallery||[]).map(g=>`<img src="${a}img/${g}-900.webp" alt="${esc(p.name)}" loading="lazy">`).join('')}</div>
-<div class="info"><h1>${esc(nm(p))}</h1>${p.out?`<p class="outline">${t.out}</p>`:''}<p class="price" data-price>${meta(p)}</p><p>${p[lang]}</p>${p.sizes.length>1?`<fieldset><legend>${t.size}</legend>${p.sizes.map((s,i)=>`<label><input type="radio" name="s-${lang}-${p.id}" value="${i}"${i===def(p)?' checked':''} data-meta="${esc(meta(p,s))}"><span>${num(s.ml)} ${t.ml}</span></label>`).join('')}</fieldset>`:''}${p.sizes.some(s=>s.price==null)&&!p.out?`<p class="muted">${t.soonNote}</p>`:''}
-${p.out?wa('gold','back',p.id):`<label class="gift"><input type="checkbox" data-gift><span>${t.gift} <b>${t.giftEach}</b></span></label><div class="buy"><span class="qty" role="group" aria-label="${t.qty}"><button data-q="-1" aria-label="${t.less}">−</button><output data-n="1">${num(1)}</output><button data-q="1" aria-label="${t.more}">+</button></span><button class="btn gold" data-add="${p.id}">${t.add}</button></div>${wa('line','one',p.id)}`}
-<dl class="notes">${p.notes?`<div><dt>${t.notesH}</dt><dd>${esc(lang==='bn'?p.notesBn:p.notes)}</dd></div>`:''}${p.hours?`<div><dt>${t.lastsH}</dt><dd>${t.lasts.replace('{h}',lang==='bn'?p.hours.replace(/\d+/g,num).replace('to','থেকে'):p.hours)}</dd></div><div><dt>${t.strengthH}</dt><dd>${esc(lang==='bn'?p.strengthBn:p.strength)}</dd></div>`:''}<div><dt>${t.delH}</dt><dd>${t.delP} ${t.charge}: ${charge}${lang==='bn'?'।':'.'} ${t.freeP}</dd></div><div><dt>${t.retH}</dt><dd>${t.retP} <a href="${L('refund-policy')}">${t.retL}</a></dd></div></dl></div></section><section class="wrap"><h2 class="big">${t.related}</h2><ul class="grid">${rel.map(card).join('')}</ul></section>`}
-  const title={index:`Khanjar | ${t.h1}`,shop:t.shopH,checkout:t.co.h,about:t.nav.about,contact:t.nav.contact,'privacy-policy':t.privacy,'refund-policy':t.refund,terms:t.terms,404:t.nfH};
-  const body=pg=>pg==='index'?`<main id="main">${main.index.replace('@header',header(pg))}</main>`:`<div class="bar0">${header(pg)}</div><main id="main">${main[pg]}</main>`;
-  const js={lang,a,shop:L('shop'),checkout:L('checkout'),email:B.email,wa:B.whatsapp.replace(/\D/g,''),free:B.freeDeliveryFrom,gift:B.giftBox,ship:{in:B.deliveryInsideDhaka,out:B.deliveryOutsideDhaka},products:Object.fromEntries(P.map(p=>[p.id,{name:nm(p),sizes:p.sizes,d:def(p),photo:p.photo,out:p.out,href:L('product-'+p.id)}])),t:Object.fromEntries(['ml','close','added','priceSoon','bothSoon','sizeSoon','count','count1','remove','less','more','cartH','empty','go','total','totalSoon','totalSome','plus','inD','outD','inS','outS','noArea','askPrice','charge','gift','giftEach','giftMsg','freeYes','freeMore','freeMsg','checkout','co','wa','waH','waP','waMsg','waHi','waBack','copy','copied'].map(k=>[k,t[k]]))};
-  return {t,body,footer,js,title:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?nm(p)+' | Khanjar':pg==='index'?title.index:title[pg]+' | Khanjar'},desc:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?p[lang]:pg==='index'?t.shopP:t.foot},L};
-}
-const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
-const head=(title,desc,a,x='')=>`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${x}<meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#101010"><link rel="icon" href="${a}img/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="${a}css/style.css">`;
+const data=JSON.parse(fs.readFileSync(process.env.STORE||path.join(src,'store.json'),'utf8'));
+const svgs=Object.fromEntries(['logo','mark','wordmark'].map(n=>[n,fs.readFileSync(path.join(src,n+'.svg'),'utf8').replace('<svg','<svg aria-hidden="true"')])), svg=n=>svgs[n];
+const {site,pages,P}=store(data,svgs);
 fs.mkdirSync(path.join(out,'bn'),{recursive:true});
 for(const d of ['css','js'])fs.mkdirSync(path.join(out,'assets',d),{recursive:true});
 fs.copyFileSync(path.join(src,'style.css'),path.join(out,'assets/css/style.css'));fs.copyFileSync(path.join(src,'app.js'),path.join(out,'assets/js/app.js'));fs.copyFileSync(path.join(src,'bd.js'),path.join(out,'assets/js/bd.js'));
+for(const f of ['admin.js','admin.css'])fs.copyFileSync(path.join(src,f),path.join(out,'assets',f.endsWith('js')?'js':'css',f));
+// what the Worker needs from this folder
+const w={};new Function('window',fs.readFileSync(path.join(src,'bd.js'),'utf8'))(w);
+fs.writeFileSync(path.join(root,'worker/data.mjs'),`// Made by src/build.mjs. Do not edit.\nexport const SVG=${JSON.stringify(svgs)};\nexport const CITY=${JSON.stringify(w.KHANJAR_CITY)};\nexport const BD=${JSON.stringify(w.KHANJAR_BD)};\n`);
 fs.writeFileSync(path.join(out,'assets/img/icon.svg'),svg('mark').replace(/viewBox="0 0 (\d+) (\d+)"/,(m,w,h)=>`viewBox="${-(h*1.2-w)/2} ${-h*.1} ${h*1.2} ${h*1.2}"`).replace('fill="currentColor">','fill="#C9A24A"><rect x="-2000" y="-2000" width="6000" height="6000" fill="#101010"/>').replace(' aria-hidden="true"',''));
 for(const f of ['favicon.ico','_headers'])fs.copyFileSync(path.join(src,f),path.join(out,f));
 for(const lang of ['en','bn']){const s=site(lang,false),a=lang==='en'?'assets/':'../assets/';
-  for(const pg of pages)fs.writeFileSync(path.join(out,lang==='bn'?'bn':'',pg+'.html'),`<!DOCTYPE html>
-<html lang="${lang}"><head>${pg==='404'?`<base href="/${lang==='bn'?'bn/':''}">`:''}${head(s.title(pg),s.desc(pg),a)}</head><body>${pg==='404'?'':`<a class="skip" href="#main">${s.t.skip}</a>`}${s.body(pg)}${s.footer}<script>window.KHANJAR=${json(s.js)}</script>${pg==='checkout'?`<script src="${a}js/bd.js"></script>`:''}<script src="${a}js/app.js"></script></body></html>\n`)}
+  for(const pg of pages)fs.writeFileSync(path.join(out,lang==='bn'?'bn':'',pg+'.html'),doc(s,lang,pg,a))}
+fs.writeFileSync(path.join(out,'sitemap.xml'),sitemap(data.business,pages));fs.writeFileSync(path.join(out,'robots.txt'),robots(data.business));
 if(prev){ // the whole website inside one file: styling, fonts, photos, both languages and all logic
   const S={en:site('en',true),bn:site('bn',true)},A=path.join(out,'assets'),uri=(f,m)=>`data:${m};base64,${fs.readFileSync(path.join(A,f)).toString('base64')}`;
   const used=new Set(P.filter(p=>p.photo).map(p=>p.id+'.webp')),one=h=>h.replace(/ srcset="[^"]*"/g,'').replace(/src="assets\/img\/([^"]+)"/g,(m,n)=>(used.add(n),`data-img="${n}"`));

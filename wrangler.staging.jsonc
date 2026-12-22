@@ -1,0 +1,11 @@
+{
+  // The test site at khanjar-staging.bron-to-luxury.workers.dev, with its own test database. Updated from the "staging" branch.
+  "name": "khanjar-staging",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": { "TEST_SITE": "1" }, // keeps it out of Google
+  "assets": { "directory": "./site", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/*", "!/assets/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "khanjar-staging", "database_id": "df49f449-e292-4ada-b8a8-a5a2eca3d459", "migrations_dir": "migrations" }],
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}
