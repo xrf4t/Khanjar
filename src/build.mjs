@@ -13,11 +13,12 @@ for(const f of ['admin.js','admin.css'])fs.copyFileSync(path.join(src,f),path.jo
 const w={};new Function('window',fs.readFileSync(path.join(src,'bd.js'),'utf8'))(w);
 fs.writeFileSync(path.join(root,'worker/data.mjs'),`// Made by src/build.mjs. Do not edit.\nexport const SVG=${JSON.stringify(svgs)};\nexport const CITY=${JSON.stringify(w.KHANJAR_CITY)};\nexport const BD=${JSON.stringify(w.KHANJAR_BD)};\n`);
 fs.writeFileSync(path.join(out,'assets/img/icon.svg'),svg('mark').replace(/viewBox="0 0 (\d+) (\d+)"/,(m,w,h)=>`viewBox="${-(h*1.2-w)/2} ${-h*.1} ${h*1.2} ${h*1.2}"`).replace('fill="currentColor">','fill="#C9A24A"><rect x="-2000" y="-2000" width="6000" height="6000" fill="#101010"/>').replace(' aria-hidden="true"',''));
+for(const f of ['favicon.ico','_headers'])fs.copyFileSync(path.join(src,f),path.join(out,f));
 for(const lang of ['en','bn']){const s=site(lang,false),a=lang==='en'?'assets/':'../assets/';
   for(const pg of pages)fs.writeFileSync(path.join(out,lang==='bn'?'bn':'',pg+'.html'),doc(s,lang,pg,a))}
 if(prev){ // the whole website inside one file: styling, fonts, photos, both languages and all logic
   const S={en:site('en',true),bn:site('bn',true)},A=path.join(out,'assets'),uri=(f,m)=>`data:${m};base64,${fs.readFileSync(path.join(A,f)).toString('base64')}`;
-  const used=new Set(P.filter(p=>p.photo).map(p=>p.id+'.webp')),one=h=>h.replace(/src="assets\/img\/([^"]+)"/g,(m,n)=>(used.add(n),`data-img="${n}"`));
+  const used=new Set(P.filter(p=>p.photo).map(p=>p.id+'.webp')),one=h=>h.replace(/ srcset="[^"]*"/g,'').replace(/src="assets\/img\/([^"]+)"/g,(m,n)=>(used.add(n),`data-img="${n}"`));
   const css=fs.readFileSync(path.join(src,'style.css'),'utf8').replace(/url\(\.\.\/(fonts\/[^)]+)\)/g,(m,f)=>`url(${uri(f,'font/woff2')})`);
   const tpl=['en','bn'].map(l=>pages.map(pg=>`<template data-p="${l}-${pg}" data-title="${esc(S[l].title(pg))}">${one(S[l].body(pg))}</template>`).join('\n')+`<template data-f="${l}">${one(S[l].footer)}</template>`).join('\n');
   fs.mkdirSync(prev,{recursive:true});

@@ -58,9 +58,13 @@ const divn=()=>BD.find(x=>x.n===fm.div),dist=()=>divn()?.d.find(x=>x.n===fm.dist
 const thana=()=>(fm.dist==='Dhaka'&&cityArea())||dist()?.u.find(x=>x[0]===fm.thana);
 /* zone, division, district and thana always agree. fm.auto = the zone was set by a dropdown, not by the customer */
 function setZone(z){const was=area();setArea(z);fm.auto=false;
-  if(z==='in'){if(fm.dist!=='Dhaka'||(CITY.length&&!cityArea()))fm.thana='';fm.div=fm.dist='Dhaka'}
+  if(z==='in'){if(fm.dist!=='Dhaka'||!cityArea())fm.thana='';fm.div=fm.dist='Dhaka'}
   else if(was==='in'){fm.div=fm.dist=fm.thana=''}
   keep()}
+/* the zone can also change in the cart or in another tab: a place that does not fit it any more must be chosen again */
+function fitPlace(){const a=area();if(!CITY.length)return;
+  if(a==='in'&&(fm.div&&fm.div!=='Dhaka'||fm.dist&&fm.dist!=='Dhaka'||fm.thana&&!cityArea())){fm.div=fm.dist='Dhaka';fm.thana='';keep()}
+  else if(a==='out'&&fm.dist==='Dhaka'&&cityArea()){fm.thana='';keep()}}
 function setPlace(k,v){fm[k]=v;if(k==='div')fm.dist='';if(k!=='thana')fm.thana='';
   if(k==='thana'){if(fm.dist==='Dhaka'&&v){setArea(cityArea()?'in':'out');fm.auto=true}}
   else if(v&&v!=='Dhaka'){setArea('out');fm.auto=true}
@@ -171,8 +175,9 @@ const menu=o=>{const b=$('[data-menu]');if(b){b.setAttribute('aria-expanded',o);
 
 document.addEventListener('click',e=>{
   if(e.target===dlg||e.target===note)return e.target.close();
+  if(!e.target.closest('.top'))menu(false);
   const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
-  if(b.tagName==='A'){if(d.wa)return whatsapp(d.wa,b);menu(false);if(dlg.open)dlg.close();const h=b.getAttribute('href');if(window.KHANJAR_ALL&&h[0]==='#'){e.preventDefault();here=h.slice(1);try{history.pushState(null,'',h)}catch{try{location.hash=h}catch{}}route()}return}
+  if(b.tagName==='A'){if(d.wa)return whatsapp(d.wa,b);if(b.lang&&$('[data-shop]')&&cat!=='all')b.setAttribute('href',b.getAttribute('href').split(/(?!^)#|--/)[0]+(window.KHANJAR_ALL?'--':'#')+cat);menu(false);if(dlg.open)dlg.close();const h=b.getAttribute('href');if(window.KHANJAR_ALL&&h[0]==='#'){e.preventDefault();here=h.slice(1);try{history.pushState(null,'',h)}catch{try{location.hash=h}catch{}}route()}return}
   if('copy'in d){const p=$('pre',b.closest('[data-done]')||note),ok=()=>{b.textContent=T().copied};const sel=()=>{const w=p.closest('details');if(w)w.open=true;const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r)};navigator.clipboard?navigator.clipboard.writeText(p.textContent).then(ok,sel):sel()}
   else if(b.closest('[data-checkout]')&&coClick(b));
   else if('close'in d)b.closest('dialog').close();
@@ -194,5 +199,8 @@ document.addEventListener('input',e=>{if(e.target.closest('[data-checkout]'))ret
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);if(e.target.closest('[data-line]')&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}});
 let x0=null;document.addEventListener('touchstart',e=>{x0=e.target.closest('[data-line]')?e.touches[0].clientX:null},{passive:true});
 document.addEventListener('touchend',e=>{if(x0==null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40)step(d<0?1:-1)});
-const back=()=>{here=location.hash.slice(1);route()};addEventListener('hashchange',back);addEventListener('popstate',back);addEventListener('storage',()=>{badge();checkout()});route();
+const back=()=>{here=location.hash.slice(1);route()};addEventListener('hashchange',back);addEventListener('popstate',back);
+const fresh=()=>{badge();checkout();if(dlg.open)drawCart()};addEventListener('storage',fresh);
+// after Back or a reload the browser may bring back an older page or an earlier size choice
+addEventListener('pageshow',()=>{const r=$('[data-product] input[type=radio]:checked');if(r)$('[data-price]').innerHTML=r.dataset.meta;fresh()});route();
 })();
