@@ -37,7 +37,7 @@ async function page(env,url){
   const S=store(await loadStore(env),SVG);
   if(!S.pages.includes(pg)&&!pg.startsWith('product-'))return;
   const ok=S.pages.includes(pg)&&pg!=='404';
-  return new Response(doc(S.site(lang,false),lang,ok?pg:'404',lang==='en'?'assets/':'../assets/'),{status:ok?200:404,headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate'}});
+  return new Response(doc(S.site(lang,false),lang,ok?pg:'404',lang==='en'?'assets/':'../assets/'),{status:ok?200:404,headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'strict-origin-when-cross-origin','content-security-policy':"base-uri 'self'; object-src 'none'; frame-ancestors 'none'"}});
 }
 async function photo(env,id){
   const r=/^[a-f0-9-]{36}$/.test(id)&&await env.DB.prepare('SELECT type, data FROM photos WHERE id = ?').bind(id).first();

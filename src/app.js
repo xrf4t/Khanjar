@@ -1,12 +1,12 @@
 // Shop behaviour: bottle line-up, filters, cart and WhatsApp messages.
 (()=>{
-const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],KEY='khanjar-cart-2',AREA='khanjar-area';
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],KEY='khanjar-cart-3',AREA='khanjar-area';
 let K=window.KHANJAR,mem=[];const img=n=>window.KHANJAR_IMG?.[n]||K.a+'img/'+n;const T=()=>K.t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>new Intl.NumberFormat(K.lang==='bn'?'bn-BD':'en-US').format(n);
 /* cart: [{id, s: size in ml, q: quantity, g: with gift box}] kept in this browser */
 const unit=x=>(K.products[x.id].sizes[x.s].price||0)+(x.g?K.gift||0:0); // price of one bottle, gift box included; a price still to come counts as 0
-const load=()=>{let c=mem;try{c=JSON.parse(localStorage.getItem(KEY))||mem}catch{}return Array.isArray(c)?c.filter(x=>K.products[x.id]?.sizes[x.s]&&!K.products[x.id].sizes[x.s].out&&!K.products[x.id].out&&x.q>0).map(x=>K.gift==null?{...x,g:false}:x):[]};
+const load=()=>{let c=mem;try{c=JSON.parse(localStorage.getItem(KEY))||mem}catch{}return Array.isArray(c)?c.map(x=>({...x,q:Math.min(99,Math.floor(+x?.q)||0),g:!!x?.g})).filter(x=>K.products[x.id]?.sizes[x.s]&&!K.products[x.id].sizes[x.s].out&&!K.products[x.id].out&&x.q>0).map(x=>K.gift==null?{...x,g:false}:x):[]};
 const save=c=>{mem=c;try{localStorage.setItem(KEY,JSON.stringify(c))}catch{}badge();checkout()};
 /* delivery area: 'in' or 'out' of Dhaka, '' until chosen */
 let areaMem='';const area=()=>{let a=areaMem;try{a=localStorage.getItem(AREA)||a}catch{}return a==='in'||a==='out'?a:''};
@@ -101,8 +101,10 @@ const BIN='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h1
 function showErrors(){const r=$('[data-checkout]'),e=tried?errors():{};
   $$('[data-e]',r).forEach(p=>{const k=p.dataset.e;p.textContent=e[k]||'';p.hidden=!e[k];$$(`[data-f="${k}"]`,r).forEach(i=>i.setAttribute('aria-invalid',!!e[k]))});
   const n=Object.keys(e).length;$('[data-fix]',r).hidden=!n;return n}
-function checkout(){const r=$('[data-checkout]');if(!r)return;if(fm.order&&load().length){delete fm.order;fm.agree=false;fm.pay=fm.sender=fm.trx='';tried=false;keep()} // a new cart after a finished order
-  const o=sums(),t=C(),f=$('form',r),done=$('[data-done]',r),sent=fm.order||fm.placed&&o.c.length&&!Object.keys(errors()).length;
+/* what was placed: if the cart or the zone changes afterwards, the customer reviews the order again */
+const made=()=>JSON.stringify([load(),area()]);
+function checkout(){const r=$('[data-checkout]');if(!r)return;if(!fm.order)fitPlace();if(fm.order&&load().length){delete fm.order;fm.agree=false;fm.pay=fm.sender=fm.trx='';tried=false;keep()} // a new cart after a finished order
+  const o=sums(),t=C(),f=$('form',r),done=$('[data-done]',r),sent=fm.order||fm.placed===made()&&o.c.length&&!Object.keys(errors()).length;
   f.hidden=!o.c.length||!!sent;$('[data-none]',r).hidden=!!o.c.length;$('[data-none] p',r).textContent=thanks?t.thanks:T().empty;done.hidden=!sent;$('h1',r).textContent=fm.order?t.savedH.replace('{id}',fm.order.id):sent?t.doneH:t.h;
   if(sent){done.innerHTML=`<div class="panel"><p class="lead">${fm.order?t.savedP:t.doneP}</p><a class="btn gold" target="_blank" rel="noopener" href="${esc(waLink())}">${t.open}</a><p class="muted">${t.doneHelp}</p><div class="acts"><button class="btn line" type="button" data-copy>${T().copy}</button>${fm.order?`<button class="btn line" type="button" data-finish>${T().go}</button>`:`<button class="btn line" type="button" data-edit>${t.edit}</button><button class="btn line" type="button" data-finish>${t.finish}</button>`}</div></div>
 <div class="cols"><div class="panel"><h2>${t.review}</h2><ul class="rev">${o.c.map(x=>{const p=info(x),s=p;return `<li>${thumb(x)}<div><b>${esc(p.name)}</b><p>${num(s.ml)} ${T().ml} × ${num(x.q)}${x.g?` · ${T().giftMsg}`:''}</p></div><strong>${s.price==null?T().priceSoon:tk(s.price*x.q)}</strong></li>`}).join('')}</ul><div class="lines">${table(o)}</div></div>
@@ -134,7 +136,7 @@ async function placeOrder(){if(busy)return;tried=true;fm.note='';checkout();if(s
   else if(res?.error){const n=K.lang==='bn'&&res.nameBn||res.name;fm.note=res.error==='stock'?t.nStock.replace('{p}',`${n} ${num(res.ml)} ${T().ml}`):{changed:t.nChanged,gone:t.nChanged,limit:t.nLimit}[res.error]||t.nInvalid;keep();
     if(res.error==='changed'||res.error==='gone')return location.reload(); // shows the new prices, with the note
     checkout();$('[data-note]').scrollIntoView({block:'center'});return}
-  else{fm.placed=true;keep()}
+  else{fm.placed=made();keep()}
   const u=waLink();checkout();scrollTo(0,0);$('[data-checkout] h1').focus();
   const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
 function coClick(b){const d=b.dataset,r=$('[data-checkout]');
