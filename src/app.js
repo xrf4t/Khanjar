@@ -6,7 +6,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const num=n=>new Intl.NumberFormat(K.lang==='bn'?'bn-BD':'en-US').format(n);
 /* cart: [{id, s: size number, q: quantity, g: with gift box}] kept in this browser */
 const unit=x=>(K.products[x.id].sizes[x.s].price||0)+(x.g?K.gift:0); // price of one bottle, gift box included; a price still to come counts as 0
-const load=()=>{let c=mem;try{c=JSON.parse(localStorage.getItem(KEY))||mem}catch{}return Array.isArray(c)?c.filter(x=>K.products[x.id]?.sizes[x.s]&&!K.products[x.id].out&&x.q>0):[]};
+const load=()=>{let c=mem;try{c=JSON.parse(localStorage.getItem(KEY))||mem}catch{}return Array.isArray(c)?c.map(x=>({...x,q:Math.min(99,Math.floor(+x?.q)||0),g:!!x?.g})).filter(x=>K.products[x.id]?.sizes[x.s]&&!K.products[x.id].out&&x.q>0):[]};
 const save=c=>{mem=c;try{localStorage.setItem(KEY,JSON.stringify(c))}catch{}badge();checkout()};
 /* delivery area: 'in' or 'out' of Dhaka, '' until chosen */
 let areaMem='';const area=()=>{let a=areaMem;try{a=localStorage.getItem(AREA)||a}catch{}return a==='in'||a==='out'?a:''};
@@ -56,9 +56,13 @@ const divn=()=>BD.find(x=>x.n===fm.div),dist=()=>divn()?.d.find(x=>x.n===fm.dist
 const thana=()=>(fm.dist==='Dhaka'&&cityArea())||dist()?.u.find(x=>x[0]===fm.thana);
 /* zone, division, district and thana always agree. fm.auto = the zone was set by a dropdown, not by the customer */
 function setZone(z){const was=area();setArea(z);fm.auto=false;
-  if(z==='in'){if(fm.dist!=='Dhaka'||(CITY.length&&!cityArea()))fm.thana='';fm.div=fm.dist='Dhaka'}
+  if(z==='in'){if(fm.dist!=='Dhaka'||!cityArea())fm.thana='';fm.div=fm.dist='Dhaka'}
   else if(was==='in'){fm.div=fm.dist=fm.thana=''}
   keep()}
+/* the zone can also change in the cart or in another tab: a place that does not fit it any more must be chosen again */
+function fitPlace(){const a=area();if(!CITY.length)return;
+  if(a==='in'&&(fm.div&&fm.div!=='Dhaka'||fm.dist&&fm.dist!=='Dhaka'||fm.thana&&!cityArea())){fm.div=fm.dist='Dhaka';fm.thana='';keep()}
+  else if(a==='out'&&fm.dist==='Dhaka'&&cityArea()){fm.thana='';keep()}}
 function setPlace(k,v){fm[k]=v;if(k==='div')fm.dist='';if(k!=='thana')fm.thana='';
   if(k==='thana'){if(fm.dist==='Dhaka'&&v){setArea(cityArea()?'in':'out');fm.auto=true}}
   else if(v&&v!=='Dhaka'){setArea('out');fm.auto=true}
@@ -88,7 +92,9 @@ const BIN='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h1
 function showErrors(){const r=$('[data-checkout]'),e=tried?errors():{};
   $$('[data-e]',r).forEach(p=>{const k=p.dataset.e;p.textContent=e[k]||'';p.hidden=!e[k];$$(`[data-f="${k}"]`,r).forEach(i=>i.setAttribute('aria-invalid',!!e[k]))});
   const n=Object.keys(e).length;$('[data-fix]',r).hidden=!n;return n}
-function checkout(){const r=$('[data-checkout]');if(!r)return;const o=sums(),t=C(),f=$('form',r),done=$('[data-done]',r),sent=fm.placed&&o.c.length&&!Object.keys(errors()).length;
+/* what was placed: if the cart or the zone changes afterwards, the customer reviews the order again */
+const made=()=>JSON.stringify([load(),area()]);
+function checkout(){const r=$('[data-checkout]');if(!r)return;fitPlace();const o=sums(),t=C(),f=$('form',r),done=$('[data-done]',r),sent=fm.placed===made()&&o.c.length&&!Object.keys(errors()).length;
   f.hidden=!o.c.length||!!sent;$('[data-none]',r).hidden=!!o.c.length;$('[data-none] p',r).textContent=thanks?t.thanks:T().empty;done.hidden=!sent;$('h1',r).textContent=sent?t.doneH:t.h;
   if(sent){done.innerHTML=`<div class="panel"><p class="lead">${t.doneP}</p><a class="btn gold" target="_blank" rel="noopener" href="${esc(waLink())}">${t.open}</a><p class="muted">${t.doneHelp}</p><div class="acts"><button class="btn line" type="button" data-copy>${T().copy}</button><button class="btn line" type="button" data-edit>${t.edit}</button><button class="btn line" type="button" data-finish>${t.finish}</button></div></div>
 <div class="cols"><div class="panel"><h2>${t.review}</h2><ul class="rev">${o.c.map(x=>{const p=K.products[x.id],s=p.sizes[x.s];return `<li>${thumb(x)}<div><b>${esc(p.name)}</b><p>${num(s.ml)} ${T().ml} × ${num(x.q)}${x.g?` · ${T().giftMsg}`:''}</p></div><strong>${s.price==null?T().priceSoon:tk(s.price*x.q)}</strong></li>`}).join('')}</ul><div class="lines">${table(o)}</div></div>
@@ -106,7 +112,7 @@ function checkout(){const r=$('[data-checkout]');if(!r)return;const o=sums(),t=C
   $('[data-left]',r).textContent=t.left.replace('{n}',num((fm.notes||'').length)).replace('{m}',num($('textarea',r).maxLength));
   showErrors()}
 function placeOrder(){tried=true;if(showErrors()){$('[data-checkout] [aria-invalid=true]').focus();return}
-  fm.placed=true;keep();const u=waLink();checkout();scrollTo(0,0);$('[data-checkout] h1').focus();
+  fm.placed=made();keep();const u=waLink();checkout();scrollTo(0,0);$('[data-checkout] h1').focus();
   const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
 function coClick(b){const d=b.dataset,r=$('[data-checkout]');
   if(d.co){const[i,q]=d.co.split(',').map(Number),c=load();if(q)c[i].q=Math.max(1,Math.min(99,c[i].q+q));else c.splice(i,1);save(c);
@@ -146,8 +152,9 @@ const menu=o=>{const b=$('[data-menu]');if(b){b.setAttribute('aria-expanded',o);
 
 document.addEventListener('click',e=>{
   if(e.target===dlg||e.target===note)return e.target.close();
+  if(!e.target.closest('.top'))menu(false);
   const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
-  if(b.tagName==='A'){if(d.wa)return whatsapp(d.wa,b);menu(false);if(dlg.open)dlg.close();const h=b.getAttribute('href');if(window.KHANJAR_ALL&&h[0]==='#'){e.preventDefault();here=h.slice(1);try{history.pushState(null,'',h)}catch{try{location.hash=h}catch{}}route()}return}
+  if(b.tagName==='A'){if(d.wa)return whatsapp(d.wa,b);if(b.lang&&$('[data-shop]')&&cat!=='all')b.setAttribute('href',b.getAttribute('href').split(/(?!^)#|--/)[0]+(window.KHANJAR_ALL?'--':'#')+cat);menu(false);if(dlg.open)dlg.close();const h=b.getAttribute('href');if(window.KHANJAR_ALL&&h[0]==='#'){e.preventDefault();here=h.slice(1);try{history.pushState(null,'',h)}catch{try{location.hash=h}catch{}}route()}return}
   if('copy'in d){const p=$('pre',b.closest('[data-done]')||note),ok=()=>{b.textContent=T().copied};const sel=()=>{const w=p.closest('details');if(w)w.open=true;const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r)};navigator.clipboard?navigator.clipboard.writeText(p.textContent).then(ok,sel):sel()}
   else if(b.closest('[data-checkout]')&&coClick(b));
   else if('close'in d)b.closest('dialog').close();
@@ -169,5 +176,8 @@ document.addEventListener('input',e=>{if(e.target.closest('[data-checkout]'))ret
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);if(e.target.closest('[data-line]')&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}});
 let x0=null;document.addEventListener('touchstart',e=>{x0=e.target.closest('[data-line]')?e.touches[0].clientX:null},{passive:true});
 document.addEventListener('touchend',e=>{if(x0==null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40)step(d<0?1:-1)});
-const back=()=>{here=location.hash.slice(1);route()};addEventListener('hashchange',back);addEventListener('popstate',back);addEventListener('storage',()=>{badge();checkout()});route();
+const back=()=>{here=location.hash.slice(1);route()};addEventListener('hashchange',back);addEventListener('popstate',back);
+const fresh=()=>{badge();checkout();if(dlg.open)drawCart()};addEventListener('storage',fresh);
+// after Back or a reload the browser may bring back an older page or an earlier size choice
+addEventListener('pageshow',()=>{const r=$('[data-product] input[type=radio]:checked');if(r)$('[data-price]').innerHTML=r.dataset.meta;fresh()});route();
 })();
