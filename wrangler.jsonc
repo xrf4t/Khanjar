@@ -5,8 +5,8 @@
   "compatibility_date": "2026-12-01",
   // Pages go through the Worker, so they show the products and settings from the database. Pictures, fonts and styles do not.
   "assets": { "directory": "./site", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/*", "!/assets/*"] },
-  // The database must be created and its id written here before this can go live
-  "d1_databases": [{ "binding": "DB", "database_name": "khanjar", "database_id": "NOT-CREATED-YET", "migrations_dir": "migrations" }],
+  // The live database (created in the Cloudflare account, in the Asia-Pacific region)
+  "d1_databases": [{ "binding": "DB", "database_name": "khanjar", "database_id": "6f05d022-d6f9-45c1-8be6-9b899ec8e383", "migrations_dir": "migrations" }],
   // Keeps Cloudflare's logging on each time the site is updated
   "observability": {
     "enabled": true,
