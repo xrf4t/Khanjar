@@ -1,6 +1,7 @@
 // Builds the whole website. Run: node src/build.mjs
 import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath} from 'node:url';
 import {T} from './text.mjs';
+import {share,sitemap,robots} from './share.mjs';
 const src=path.dirname(fileURLToPath(import.meta.url)), root=path.join(src,'..'), out=path.join(root,'site'), prev=process.argv[2]; // optional folder for the one-page preview
 const data=JSON.parse(fs.readFileSync(process.env.STORE||path.join(src,'store.json'),'utf8')), B=data.business, P=data.products;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,7 +74,7 @@ ${p.out?wa('gold','back',p.id):`<label class="gift"><input type="checkbox" data-
   const title={index:`Khanjar | ${t.h1}`,shop:t.shopH,checkout:t.co.h,about:t.nav.about,contact:t.nav.contact,'privacy-policy':t.privacy,'refund-policy':t.refund,terms:t.terms,404:t.nfH};
   const body=pg=>pg==='index'?`<main id="main">${main.index.replace('@header',header(pg))}</main>`:`<div class="bar0">${header(pg)}</div><main id="main">${main[pg]}</main>`;
   const js={lang,a,shop:L('shop'),checkout:L('checkout'),email:B.email,wa:B.whatsapp.replace(/\D/g,''),free:B.freeDeliveryFrom,gift:B.giftBox,ship:{in:B.deliveryInsideDhaka,out:B.deliveryOutsideDhaka},products:Object.fromEntries(P.map(p=>[p.id,{name:nm(p),sizes:p.sizes,d:def(p),photo:p.photo,out:p.out,href:L('product-'+p.id)}])),t:Object.fromEntries(['ml','close','added','priceSoon','bothSoon','sizeSoon','count','count1','remove','less','more','cartH','empty','go','total','totalSoon','totalSome','plus','areaH','inD','outD','noArea','askPrice','charge','gift','giftEach','giftMsg','freeYes','freeMore','freeMsg','checkout','co','wa','waH','waP','waMsg','waHi','waBack','copy','copied'].map(k=>[k,t[k]]))};
-  return {t,body,footer,js,title:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?nm(p)+' | Khanjar':pg==='index'?title.index:title[pg]+' | Khanjar'},desc:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?p[lang]:pg==='index'?t.shopP:t.foot},L};
+  return {t,body,footer,js,share(pg){return share(B,P,lang,pg,this.title(pg),this.desc(pg),nm)},title:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?nm(p)+' | Khanjar':pg==='index'?title.index:title[pg]+' | Khanjar'},desc:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?p[lang]:pg==='index'?t.shopP:t.foot},L};
 }
 const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
 const head=(title,desc,a,x='')=>`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${x}<meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#101010"><link rel="icon" href="${a}img/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="${a}css/style.css">`;
@@ -84,7 +85,8 @@ fs.writeFileSync(path.join(out,'assets/img/icon.svg'),svg('mark').replace(/viewB
 for(const f of ['favicon.ico','_headers'])fs.copyFileSync(path.join(src,f),path.join(out,f));
 for(const lang of ['en','bn']){const s=site(lang,false),a=lang==='en'?'assets/':'../assets/';
   for(const pg of pages)fs.writeFileSync(path.join(out,lang==='bn'?'bn':'',pg+'.html'),`<!DOCTYPE html>
-<html lang="${lang}"><head>${pg==='404'?`<base href="/${lang==='bn'?'bn/':''}">`:''}${head(s.title(pg),s.desc(pg),a)}</head><body>${pg==='404'?'':`<a class="skip" href="#main">${s.t.skip}</a>`}${s.body(pg)}${s.footer}<script>window.KHANJAR=${json(s.js)}</script>${pg==='checkout'?`<script src="${a}js/bd.js"></script>`:''}<script src="${a}js/app.js"></script></body></html>\n`)}
+<html lang="${lang}"><head>${pg==='404'?`<base href="/${lang==='bn'?'bn/':''}">`:''}${head(s.title(pg),s.desc(pg),a)}${s.share(pg)}</head><body>${pg==='404'?'':`<a class="skip" href="#main">${s.t.skip}</a>`}${s.body(pg)}${s.footer}<script>window.KHANJAR=${json(s.js)}</script>${pg==='checkout'?`<script src="${a}js/bd.js"></script>`:''}<script src="${a}js/app.js"></script></body></html>\n`)}
+fs.writeFileSync(path.join(out,'sitemap.xml'),sitemap(B,pages));fs.writeFileSync(path.join(out,'robots.txt'),robots(B));
 if(prev){ // the whole website inside one file: styling, fonts, photos, both languages and all logic
   const S={en:site('en',true),bn:site('bn',true)},A=path.join(out,'assets'),uri=(f,m)=>`data:${m};base64,${fs.readFileSync(path.join(A,f)).toString('base64')}`;
   const used=new Set(P.filter(p=>p.photo).map(p=>p.id+'.webp')),one=h=>h.replace(/ srcset="[^"]*"/g,'').replace(/src="assets\/img\/([^"]+)"/g,(m,n)=>(used.add(n),`data-img="${n}"`));
