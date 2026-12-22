@@ -10,5 +10,7 @@
 - **Offers:** the free delivery amount and gift box price are `freeDeliveryFrom` and `giftBox` in `src/store.json`.
 - **Out of stock:** add `"out": true` to a product, or delete it when the product is back.
 - **Put it online:** upload everything inside `site/`.
-- **Connect payments later:** the checkout button is in `src/app.js` (look for `#checkout`).
+- **Checkout:** the page is built in `src/build.mjs` and works through the checkout part of `src/app.js`. Orders are sent as a WhatsApp message.
+- **Connect payments later:** see the note above the checkout part in `src/app.js`.
+- **Divisions, districts and upazilas:** `src/bd.js`.
 - **Put it on Cloudflare:** `wrangler.jsonc` is ready for the Worker named `khanjar`. It puts the `site` folder online.
