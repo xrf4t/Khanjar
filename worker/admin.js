@@ -27,7 +27,7 @@ export async function admin(req,env,url){
   if(path==='login'&&m==='POST'){
     if(!parts(env))return fail(503,'setup');
     // no lockout on the test site, so wrong tries there can be repeated at once; the live site (no TEST_SITE) keeps it
-    if(!env.TEST_SITE&&await tooMany(env,'login '+await who(req),5,900))return fail(429,'limit');
+    if(!env.TEST_SITE&&await tooMany(env,'login '+await who(req),10,900))return fail(429,'limit');
     const b=await readJson(req,2000);if(typeof b?.password!=='string'||typeof b.id!=='string'||b.password.length>200||b.id.length>100)return fail(401,'password');
     const right=await correct(env,b.password),known=await sha(loginId(b.id))===await sha(loginId(env.ADMIN_LOGIN_ID));if(!right||!known)return fail(401,'password'); // never says which one was wrong
     const t=b64(crypto.getRandomValues(new Uint8Array(32)));
