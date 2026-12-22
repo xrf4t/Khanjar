@@ -1,5 +1,6 @@
 // Khanjar: shop pages filled from the database, order saving, and the admin panel.
 import {store,doc} from '../src/render.mjs';
+import {sitemap} from '../src/share.mjs';
 import defaults from '../src/store.json';
 import {SVG,CITY,BD} from './data.mjs';
 import {admin} from './admin.js';
@@ -12,6 +13,7 @@ async function handle(req,env){
   try{
     if(p==='/admin'||p.startsWith('/admin/'))return await admin(req,env,url);
     if(p==='/api/orders')return req.method==='POST'?await saveOrder(req,env,url):fail(405,'method');
+    if(p==='/sitemap.xml'){const d=await loadStore(env);return new Response(sitemap(d.business,store(d,SVG).pages),{headers:{'content-type':'application/xml; charset=utf-8','cache-control':'public, max-age=3600'}})}
     if(p.startsWith('/photo/'))return await photo(env,p.slice(7));
     if(req.method==='GET'||req.method==='HEAD'){const r=await page(env,url);if(r)return r}
   }catch(e){

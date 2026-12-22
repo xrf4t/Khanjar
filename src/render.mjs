@@ -1,5 +1,6 @@
 // Page templates, used by build.mjs (ready-made files) and by worker/index.js (pages filled from the database).
 import {T} from './text.mjs';
+import {share} from './share.mjs';
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function store(data,svgs){
 const B=data.business, P=data.products, svg=n=>svgs[n];
@@ -76,11 +77,11 @@ ${p.out?wa('gold','back',p.id):`${B.giftOn===false?'':`<label class="gift"><inpu
   const title={index:`Khanjar | ${t.h1}`,shop:t.shopH,checkout:t.co.h,about:t.nav.about,contact:t.nav.contact,'privacy-policy':t.privacy,'refund-policy':t.refund,terms:t.terms,404:t.nfH};
   const body=pg=>pg==='index'?`<main id="main">${main.index.replace('@header',header(pg))}</main>`:`<div class="bar0">${header(pg)}</div><main id="main">${main[pg]}</main>`;
   const js={lang,a,shop:L('shop'),checkout:L('checkout'),pay:Object.fromEntries(Object.entries(data.payments).filter(([,v])=>v.on!==false).map(([k,v])=>[k,v[lang]||v.en||''])),email:B.email,wa:B.whatsapp.replace(/\D/g,''),api:!preview,free:B.freeOn===false?null:B.freeDeliveryFrom,gift:B.giftOn===false?null:B.giftBox,ship:{in:B.deliveryInsideDhaka,out:B.deliveryOutsideDhaka},products:Object.fromEntries(P.map(p=>[p.id,{name:nm(p),sizes:Object.fromEntries(p.sizes.map(s=>[s.ml,s])),d:p.sizes[def(p)]?.ml,photo:p.photo,out:p.out,href:L('product-'+p.id)}])),t:Object.fromEntries(['ml','close','added','priceSoon','bothSoon','sizeSoon','count','count1','remove','less','more','cartH','empty','go','total','totalSoon','totalSome','plus','areaH','inD','outD','noArea','askPrice','charge','gift','giftEach','giftMsg','freeYes','freeMore','freeMsg','checkout','co','wa','waH','waP','waMsg','waHi','waBack','copy','copied'].map(k=>[k,t[k]]))};
-  return {t,body,footer,js,title:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?nm(p)+' | Khanjar':pg==='index'?title.index:title[pg]+' | Khanjar'},desc:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?p[lang]||nm(p):pg==='index'?t.shopP:t.foot},L};
+  return {t,body,footer,js,share(pg){return share(B,P,lang,pg,this.title(pg),this.desc(pg),nm)},title:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?nm(p)+' | Khanjar':pg==='index'?title.index:title[pg]+' | Khanjar'},desc:pg=>{const p=P.find(p=>'product-'+p.id===pg);return p?p[lang]||nm(p):pg==='index'?t.shopP:t.foot},L};
 }
 return {site,pages,P,B};
 }
 export const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
 export const head=(title,desc,a,x='')=>`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${x}<meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#101010"><link rel="icon" href="${a}img/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="${a}css/style.css">`;
 export const doc=(s,lang,pg,a)=>`<!DOCTYPE html>
-<html lang="${lang}"><head>${pg==='404'?`<base href="/${lang==='bn'?'bn/':''}">`:''}${head(s.title(pg),s.desc(pg),a)}</head><body>${pg==='404'?'':`<a class="skip" href="#main">${s.t.skip}</a>`}${s.body(pg)}${s.footer}<script>window.KHANJAR=${json(s.js)}</script>${pg==='checkout'?`<script src="${a}js/bd.js"></script>`:''}<script src="${a}js/app.js"></script></body></html>\n`;
+<html lang="${lang}"><head>${pg==='404'?`<base href="/${lang==='bn'?'bn/':''}">`:''}${head(s.title(pg),s.desc(pg),a)}${s.share(pg)}</head><body>${pg==='404'?'':`<a class="skip" href="#main">${s.t.skip}</a>`}${s.body(pg)}${s.footer}<script>window.KHANJAR=${json(s.js)}</script>${pg==='checkout'?`<script src="${a}js/bd.js"></script>`:''}<script src="${a}js/app.js"></script></body></html>\n`;

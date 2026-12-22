@@ -1,6 +1,6 @@
 // Builds the whole website. Run: node src/build.mjs
 import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath} from 'node:url';
-import {store,esc,json,head,doc} from './render.mjs';
+import {store,esc,json,head,doc} from './render.mjs';import {sitemap,robots} from './share.mjs';
 const src=path.dirname(fileURLToPath(import.meta.url)), root=path.join(src,'..'), out=path.join(root,'site'), prev=process.argv[2]; // optional folder for the one-page preview
 const data=JSON.parse(fs.readFileSync(process.env.STORE||path.join(src,'store.json'),'utf8'));
 const svgs=Object.fromEntries(['logo','mark','wordmark'].map(n=>[n,fs.readFileSync(path.join(src,n+'.svg'),'utf8').replace('<svg','<svg aria-hidden="true"')])), svg=n=>svgs[n];
@@ -16,6 +16,7 @@ fs.writeFileSync(path.join(out,'assets/img/icon.svg'),svg('mark').replace(/viewB
 for(const f of ['favicon.ico','_headers'])fs.copyFileSync(path.join(src,f),path.join(out,f));
 for(const lang of ['en','bn']){const s=site(lang,false),a=lang==='en'?'assets/':'../assets/';
   for(const pg of pages)fs.writeFileSync(path.join(out,lang==='bn'?'bn':'',pg+'.html'),doc(s,lang,pg,a))}
+fs.writeFileSync(path.join(out,'sitemap.xml'),sitemap(data.business,pages));fs.writeFileSync(path.join(out,'robots.txt'),robots(data.business));
 if(prev){ // the whole website inside one file: styling, fonts, photos, both languages and all logic
   const S={en:site('en',true),bn:site('bn',true)},A=path.join(out,'assets'),uri=(f,m)=>`data:${m};base64,${fs.readFileSync(path.join(A,f)).toString('base64')}`;
   const used=new Set(P.filter(p=>p.photo).map(p=>p.id+'.webp')),one=h=>h.replace(/ srcset="[^"]*"/g,'').replace(/src="assets\/img\/([^"]+)"/g,(m,n)=>(used.add(n),`data-img="${n}"`));
