@@ -13,6 +13,12 @@
     "facebook": "",
     "instagram": ""
   },
+  "payments": {
+    "bkash": {"en": "", "bn": ""},
+    "nagad": {"en": "", "bn": ""},
+    "rocket": {"en": "", "bn": ""},
+    "bank": {"en": "", "bn": ""}
+  },
   "products": [
     {"id": "hawas-fire", "name": "Inspired by Hawas Fire", "type": "perfume", "nameBn": "Hawas Fire থেকে অনুপ্রাণিত", "cats": ["perfumes", "arabian", "inspired"], "popular": true, "photo": true, "search": "হাওয়াস ফায়ার", "sizes": [{"ml": 30, "price": 850}, {"ml": 50, "price": null}, {"ml": 100, "price": null}], "en": "One of our most popular fragrances, inspired by Hawas Fire from Rasasi. It is made by Khanjar, not by Rasasi, and Khanjar is not connected with Rasasi. Red glass bottle with a patterned gold cap.", "bn": "আমাদের সবচেয়ে জনপ্রিয় সুগন্ধিগুলোর একটি, Rasasi-এর Hawas Fire থেকে অনুপ্রাণিত। এটি Khanjar-এর তৈরি, Rasasi-এর নয়, এবং Rasasi-এর সঙ্গে Khanjar-এর কোনো সম্পর্ক নেই। লাল কাচের বোতল, নকশা করা সোনালি ক্যাপ।"},
     {"id": "khamrah-qahwah", "name": "Inspired by Khamrah Qahwah", "type": "perfume", "nameBn": "Khamrah Qahwah থেকে অনুপ্রাণিত", "cats": ["perfumes", "arabian", "inspired"], "photo": true, "search": "খামরাহ কাহওয়া", "sizes": [{"ml": 30, "price": 850}, {"ml": 50, "price": null}, {"ml": 100, "price": null}], "en": "A perfume inspired by Khamrah Qahwah from Lattafa. It is made by Khanjar, not by Lattafa, and Khanjar is not connected with Lattafa. Qahwah is the Arabic word for coffee. Amber glass bottle with a patterned gold cap.", "bn": "পারফিউমটি Lattafa-এর Khamrah Qahwah থেকে অনুপ্রাণিত। এটি Khanjar-এর তৈরি, Lattafa-এর নয়, এবং Lattafa-এর সঙ্গে Khanjar-এর কোনো সম্পর্ক নেই। আরবি ভাষায় কাহওয়া মানে কফি। অ্যাম্বার রঙের কাচের বোতল, নকশা করা সোনালি ক্যাপ।"},

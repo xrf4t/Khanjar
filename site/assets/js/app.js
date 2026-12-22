@@ -47,7 +47,7 @@ function whatsapp(kind,b){
 }
 /* ---------- checkout page ----------
    What the customer types stays in this browser tab (sessionStorage) and reaches Khanjar only through WhatsApp.
-   To connect online payment later: enable the other payment choices in build.mjs and send order() to the payment service in place(). */
+   bKash, Nagad, Rocket and bank transfer are paid by hand: the account details come from "payments" in store.json. */
 const CO='khanjar-checkout',BD=window.KHANJAR_BD||[],CITY=window.KHANJAR_CITY||[],ARROW=' → ';
 let fm={},tried=false,thanks=false;try{fm=JSON.parse(sessionStorage.getItem(CO))||{}}catch{}
 const keep=()=>{try{sessionStorage.setItem(CO,JSON.stringify(fm))}catch{}};
@@ -71,7 +71,11 @@ function sums(){const c=load(),o={c,goods:0,gifts:0,n:0,all:true};
 const tk=n=>'৳'+num(n);
 const lines=o=>{const t=C(),a=area();return [[t.sub,tk(o.goods)],...(o.gifts?[[`${t.giftL} (${num(o.n)})`,tk(o.gifts)]]:[]),[t.cost+(a?` (${T()[a+'D']})`:''),o.free?t.free:o.ship==null?t.pick:tk(o.ship)],[o.all?T().total:t.soFar,tk(o.total),1]]};
 const table=o=>lines(o).map(([k,v,b])=>`<p class="${b?'tot':'ship'}"><span>${k}</span><b>${v}</b></p>`).join('')+(o.all?'':`<p class="muted">${T().totalSome}</p>`);
+/* 'cod', or one of the ways to pay first */
+const method=()=>K.pay[fm.pay]==null?'cod':fm.pay;
+const paid=()=>{const t=C(),m=method();return [[t.pay,t[m]],...(m==='cod'?[]:[[t.sender,fm.sender],[t.trx,fm.trx]])]};
 function errors(){const t=C(),e={};
+  if(method()!=='cod'){if((fm.sender||'').trim().length<3)e.sender=t.eSender;if((fm.trx||'').trim().length<4)e.trx=t.eTrx}
   if((fm.name||'').trim().length<2)e.name=t.eName;
   if(!phone(fm.phone))e.phone=(fm.phone||'').trim()?t.ePhone2:t.ePhone;
   if((fm.email||'').trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(fm.email.trim()))e.email=t.eEmail;
@@ -80,7 +84,7 @@ function errors(){const t=C(),e={};
 const place=()=>[divn(),dist(),thana()].filter(Boolean).map(say).join(ARROW);
 function order(){const t=C(),o=sums(),a=area();
   const items=o.c.map((x,i)=>{const p=K.products[x.id],s=p.sizes[x.s];return `${num(i+1)}. ${p.name}, ${num(s.ml)} ${T().ml} × ${num(x.q)}${s.price==null?` (${T().askPrice})`:` = ${tk(s.price*x.q)}`}${x.g?` (+ ${t.giftL})`:''}`});
-  return [T().waMsg,...items,'',...lines(o).map(([k,v])=>`${k}: ${v}`),`${t.pay}: ${t.cod}`,'',`${t.name}: ${fm.name.trim()}`,`${t.phone}: +88${phone(fm.phone)}`,...((fm.email||'').trim()?[`${t.email}: ${fm.email.trim()}`]:[]),`${t.zone}: ${T()[a+'D']}`,`${t.area}: ${place()}`,`${t.addr}: ${fm.addr.trim()}`,...((fm.notes||'').trim()?[`${t.notes}: ${fm.notes.trim()}`]:[])].join('\n')}
+  return [T().waMsg,...items,'',...lines(o).map(([k,v])=>`${k}: ${v}`),...paid().map(([k,v])=>`${k}: ${v.trim()}`),'',`${t.name}: ${fm.name.trim()}`,`${t.phone}: +88${phone(fm.phone)}`,...((fm.email||'').trim()?[`${t.email}: ${fm.email.trim()}`]:[]),`${t.zone}: ${T()[a+'D']}`,`${t.area}: ${place()}`,`${t.addr}: ${fm.addr.trim()}`,...((fm.notes||'').trim()?[`${t.notes}: ${fm.notes.trim()}`]:[])].join('\n')}
 const waLink=()=>`https://wa.me/${K.wa}?text=${encodeURIComponent(order())}`;
 const opts=(list,first,v)=>`<option value="">${first}</option>`+list.map(x=>{const id=x.n||x[0];return `<option value="${esc(id)}"${id===v?' selected':''}>${esc(say(x))}</option>`}).join('');
 const thumb=x=>`<span class="th">${K.products[x.id].photo?`<img src="${img(x.id+'.webp')}" alt="">`:`<small>${C().noPhoto}</small>`}</span>`;
@@ -92,15 +96,17 @@ function checkout(){const r=$('[data-checkout]');if(!r)return;const o=sums(),t=C
   f.hidden=!o.c.length||!!sent;$('[data-none]',r).hidden=!!o.c.length;$('[data-none] p',r).textContent=thanks?t.thanks:T().empty;done.hidden=!sent;$('h1',r).textContent=sent?t.doneH:t.h;
   if(sent){done.innerHTML=`<div class="panel"><p class="lead">${t.doneP}</p><a class="btn gold" target="_blank" rel="noopener" href="${esc(waLink())}">${t.open}</a><p class="muted">${t.doneHelp}</p><div class="acts"><button class="btn line" type="button" data-copy>${T().copy}</button><button class="btn line" type="button" data-edit>${t.edit}</button><button class="btn line" type="button" data-finish>${t.finish}</button></div></div>
 <div class="cols"><div class="panel"><h2>${t.review}</h2><ul class="rev">${o.c.map(x=>{const p=K.products[x.id],s=p.sizes[x.s];return `<li>${thumb(x)}<div><b>${esc(p.name)}</b><p>${num(s.ml)} ${T().ml} × ${num(x.q)}${x.g?` · ${T().giftMsg}`:''}</p></div><strong>${s.price==null?T().priceSoon:tk(s.price*x.q)}</strong></li>`}).join('')}</ul><div class="lines">${table(o)}</div></div>
-<div class="panel"><h2>${t.ship}</h2><dl class="biz">${[[t.name,fm.name],[t.phone,'+88'+phone(fm.phone)],[t.email,fm.email],[t.zone,T()[area()+'D']],[t.area,place()],[t.addr,fm.addr],[t.pay,t.cod],[t.notes,fm.notes]].filter(x=>(x[1]||'').trim()).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1].trim())}</dd></div>`).join('')}</dl></div></div><details class="panel"><summary>${t.see}</summary><pre></pre></details>`;$('pre',done).textContent=order();return}
+<div class="panel"><h2>${t.ship}</h2><dl class="biz">${[[t.name,fm.name],[t.phone,'+88'+phone(fm.phone)],[t.email,fm.email],[t.zone,T()[area()+'D']],[t.area,place()],[t.addr,fm.addr],...paid(),[t.notes,fm.notes]].filter(x=>(x[1]||'').trim()).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1].trim())}</dd></div>`).join('')}</dl></div></div><details class="panel"><summary>${t.see}</summary><pre></pre></details>`;$('pre',done).textContent=order();return}
   if(!o.c.length)return;
   $('[data-review]',r).innerHTML=o.c.map((x,i)=>{const p=K.products[x.id],s=p.sizes[x.s];return `<li>${thumb(x)}<div><a href="${p.href}">${esc(p.name)}</a><p>${num(s.ml)} ${T().ml}${s.price==null?'':` · ${tk(s.price)}`}${x.g?` · ${T().giftMsg}`:''}</p><span class="qty"><button type="button" data-co="${i},-1"${x.q<2?' disabled':''} aria-label="${T().less}: ${esc(p.name)}">−</button><output>${num(x.q)}</output><button type="button" data-co="${i},1" aria-label="${T().more}: ${esc(p.name)}">+</button></span></div><div class="end"><strong>${s.price==null?T().priceSoon:tk(s.price*x.q)}</strong><button type="button" class="bin" data-co="${i},0" aria-label="${T().remove}: ${esc(p.name)}">${BIN}</button></div></li>`}).join('');
-  for(const i of $$('[data-f]',r)){const k=i.dataset.f;if(k==='zone')i.checked=i.value===area();else if(k==='agree')i.checked=!!fm.agree;else if(i.tagName!=='SELECT'&&i.value!==(fm[k]||''))i.value=fm[k]||''}
+  for(const i of $$('[data-f]',r)){const k=i.dataset.f;if(k==='zone')i.checked=i.value===area();else if(k==='pay')i.checked=i.value===method();else if(k==='agree')i.checked=!!fm.agree;else if(i.tagName!=='SELECT'&&i.value!==(fm[k]||''))i.value=fm[k]||''}
   const sel=k=>$(`select[data-f=${k}]`,r),D=dist();
   sel('div').innerHTML=opts(BD,t.pDiv,fm.div);
   sel('dist').innerHTML=opts(divn()?.d||[],divn()?t.pDist:t.pDist0,fm.dist);sel('dist').disabled=!divn();
   const th=sel('thana');th.disabled=!D;const grp=(l,x)=>`<optgroup label="${l}">${x.map(y=>`<option value="${esc(y[0])}"${y[0]===fm.thana?' selected':''}>${esc(say(y))}</option>`).join('')}</optgroup>`;
   th.innerHTML=!D?opts([],t.pThana0):fm.dist!=='Dhaka'?opts(D.u,t.pThana,fm.thana):`<option value="">${t.pThana}</option>`+grp(T().inD,CITY)+(area()==='in'?'':grp(t.outCity,D.u));
+  const m=method();$('[data-paybox]',r).hidden=m==='cod';
+  if(m!=='cod')$('[data-payto]',r).innerHTML=`<dl><div><dt>${t.payTo} (${t[m]})</dt><dd>${esc(K.pay[m]||t.payNone)}</dd></div>${o.all&&o.ship!=null?`<div><dt>${t.payAmt}</dt><dd><b>${tk(o.total)}</b></dd></div>`:''}</dl>${o.all?o.ship==null?`<p class="muted">${t.payZone}</p>`:'':`<p class="muted">${t.payAsk}</p>`}`;
   const g=$('[data-allgift]',r),n=o.c.filter(x=>x.g).length;g.checked=n===o.c.length;g.indeterminate=n>0&&n<o.c.length;
   $('[data-sum]',r).innerHTML=table(o)+(o.free?`<p class="free">${T().freeYes}</p>`:o.all?`<p class="muted">${T().freeMore.replace('{n}',num(K.free-o.sum))}</p>`:'');
   $('[data-left]',r).textContent=t.left.replace('{n}',num((fm.notes||'').length)).replace('{m}',num($('textarea',r).maxLength));
@@ -117,7 +123,7 @@ function coClick(b){const d=b.dataset,r=$('[data-checkout]');
   else return false;return true}
 function coInput(i){const k=i.dataset.f;
   if('allgift'in i.dataset){save(load().reduce((c,x)=>put(c,{...x,g:i.checked}),[]));return}
-  if(k==='zone')setZone(i.value);else if(i.tagName==='SELECT')setPlace(k,i.value);else{fm[k]=k==='agree'?i.checked:i.value;keep()}
+  if(k==='zone')setZone(i.value);else if(k==='pay'){fm.pay=i.value;fm.sender=fm.trx='';keep()}else if(i.tagName==='SELECT')setPlace(k,i.value);else{fm[k]=k==='agree'?i.checked:i.value;keep()}
   checkout()}
 
 /* bottle line-up on the home page */
