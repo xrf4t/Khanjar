@@ -1,16 +1,14 @@
-# KHANJAR — Born To Luxury
+# Khanjar website
 
-Static HTML + CSS + Alpine.js + Swiper luxury perfume storefront.
-
-- **Brand:** KHANJAR (`BORN TO LUXURY`)
-- **Address:** Keraniganj, Dhaka.
-- **Phone / WhatsApp:** `01886676559`
-
-## Structure
-- `index.html` — Homepage with Hero slider, Scent Profile cards, Weekly Bestsellers, Perfume Collections, Testimonials, Contact & Live Search/Cart Drawer.
-- `products.html` — Full catalog with category, search, price slider, and sort filters.
-- `product.html` — Product detail page with size variants (`6 ML`, `12 ML`, `15 ML`), Gift Box option (`+ ৳ 50`), and WhatsApp order.
-- `cart.html` — Shopping cart & WhatsApp checkout summary.
-- `assets/css/styles.css` — Custom dark olive, metallic gold, and cream design system.
-- `assets/js/data.js` & `assets/js/app.js` — Product catalog and Alpine.js cart/search state.
-- `assets/images/` — KHANJAR transparent gold/dark logos and favicon.
+- **See it:** open `site/index.html` in any browser. The Bangla version is in `site/bn/`.
+- **Change prices, sizes, WhatsApp number, address, licence or delivery charges:** edit `src/store.json`, then run `node src/build.mjs`.
+- **One-file version:** `khanjar-one-file.html` is the whole website in a single file.
+- **Change wording:** edit `src/text.mjs`, then run `node src/build.mjs`.
+- **Add a product photo:** save it as `site/assets/img/<product id>.webp` and set `"photo": true` in `src/store.json`.
+- **Prices still to come:** a size with `"price": null` shows "Price coming soon". Type the number in its place when you have it.
+- **Trade licence:** the line is hidden while `licence` is empty in `src/store.json`, and appears once you fill it in.
+- **Offers:** the free delivery amount and gift box price are `freeDeliveryFrom` and `giftBox` in `src/store.json`.
+- **Out of stock:** add `"out": true` to a product, or delete it when the product is back.
+- **Put it online:** upload everything inside `site/`.
+- **Connect payments later:** the checkout button is in `src/app.js` (look for `#checkout`).
+- **Put it on Cloudflare:** `wrangler.jsonc` is ready for the Worker named `khanjar`. It puts the `site` folder online.
