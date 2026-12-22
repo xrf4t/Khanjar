@@ -1,0 +1,36 @@
+-- Khanjar's 8 original products and current settings, from src/store.json. Stock starts as "not counted".
+INSERT INTO products (id, name, name_bn, type, cats, popular, photo, gallery, search, en, bn, out, sort) VALUES
+('hawas-fire', 'Inspired by Hawas Fire', 'Hawas Fire থেকে অনুপ্রাণিত', 'perfume', '["perfumes","arabian","inspired"]', 1, 'original', '[]', 'হাওয়াস ফায়ার', 'One of our most popular fragrances, inspired by Hawas Fire from Rasasi. It is made by Khanjar, not by Rasasi, and Khanjar is not connected with Rasasi. Red glass bottle with a patterned gold cap.', 'আমাদের সবচেয়ে জনপ্রিয় সুগন্ধিগুলোর একটি, Rasasi-এর Hawas Fire থেকে অনুপ্রাণিত। এটি Khanjar-এর তৈরি, Rasasi-এর নয়, এবং Rasasi-এর সঙ্গে Khanjar-এর কোনো সম্পর্ক নেই। লাল কাচের বোতল, নকশা করা সোনালি ক্যাপ।', 0, 1),
+('khamrah-qahwah', 'Inspired by Khamrah Qahwah', 'Khamrah Qahwah থেকে অনুপ্রাণিত', 'perfume', '["perfumes","arabian","inspired"]', 0, 'original', '[]', 'খামরাহ কাহওয়া', 'A perfume inspired by Khamrah Qahwah from Lattafa. It is made by Khanjar, not by Lattafa, and Khanjar is not connected with Lattafa. Qahwah is the Arabic word for coffee. Amber glass bottle with a patterned gold cap.', 'পারফিউমটি Lattafa-এর Khamrah Qahwah থেকে অনুপ্রাণিত। এটি Khanjar-এর তৈরি, Lattafa-এর নয়, এবং Lattafa-এর সঙ্গে Khanjar-এর কোনো সম্পর্ক নেই। আরবি ভাষায় কাহওয়া মানে কফি। অ্যাম্বার রঙের কাচের বোতল, নকশা করা সোনালি ক্যাপ।', 0, 2),
+('mukhallat-ahmar', 'Mukhallat Ahmar', '', 'perfume', '["perfumes","arabian"]', 0, 'original', '["mukhallat-box","mukhallat-stone"]', 'মুখাল্লাত আহমার', 'Mukhallat is the Arabic word for a blend, and ahmar means red. Spray bottle with a round black cap.', 'আরবি ভাষায় মুখাল্লাত মানে মিশ্রণ, আর আহমার মানে লাল। গোল কালো ক্যাপের স্প্রে বোতল।', 0, 3),
+('marsh-mellow', 'Inspired by Marshmallow Blush', 'Marshmallow Blush থেকে অনুপ্রাণিত', 'perfume', '["perfumes","arabian","inspired"]', 0, 'original', '[]', 'মার্শ মেলো মার্শম্যালো marsh mellow', 'Our Marsh Mellow perfume is inspired by Marshmallow Blush from Paris Corner. It is made by Khanjar, not by Paris Corner, and Khanjar is not connected with Paris Corner. Rose red glass bottle with a patterned gold cap.', 'আমাদের Marsh Mellow পারফিউমটি Paris Corner-এর Marshmallow Blush থেকে অনুপ্রাণিত। এটি Khanjar-এর তৈরি, Paris Corner-এর নয়, এবং Paris Corner-এর সঙ্গে Khanjar-এর কোনো সম্পর্ক নেই। গোলাপি-লাল কাচের বোতল, নকশা করা সোনালি ক্যাপ।', 0, 4),
+('vampire-blood', 'Inspired by Vampire Blood', 'Vampire Blood থেকে অনুপ্রাণিত', 'perfume', '["perfumes","inspired"]', 1, '', '[]', 'ভ্যাম্পায়ার ব্লাড', 'One of our most popular fragrances, inspired by Vampire Blood from Bath & Body Works. It is made by Khanjar, not by Bath & Body Works, and Khanjar is not connected with Bath & Body Works.', 'আমাদের সবচেয়ে জনপ্রিয় সুগন্ধিগুলোর একটি, Bath & Body Works-এর Vampire Blood থেকে অনুপ্রাণিত। এটি Khanjar-এর তৈরি, Bath & Body Works-এর নয়, এবং Bath & Body Works-এর সঙ্গে Khanjar-এর কোনো সম্পর্ক নেই।', 0, 5),
+('badeeh-al-oudh', 'Inspired by Badeeh Al Oudh', 'Badeeh Al Oudh থেকে অনুপ্রাণিত', 'attar', '["attars","arabian","inspired"]', 0, 'original', '[]', 'বাদি আল উদ oud', 'An attar inspired by Badeeh Al Oudh from Lattafa. It is made by Khanjar, not by Lattafa, and Khanjar is not connected with Lattafa. Oudh is the Arabic word for agarwood. Slim attar bottle, small enough for a pocket.', 'আতরটি Lattafa-এর Badeeh Al Oudh থেকে অনুপ্রাণিত। এটি Khanjar-এর তৈরি, Lattafa-এর নয়, এবং Lattafa-এর সঙ্গে Khanjar-এর কোনো সম্পর্ক নেই। আরবি ভাষায় উদ মানে আগর কাঠ। সরু আতরের বোতল, পকেটেই রাখা যায়।', 0, 6),
+('khamrah-waha', 'Inspired by Khamrah Waha', 'Khamrah Waha থেকে অনুপ্রাণিত', 'attar', '["attars","arabian","inspired"]', 0, 'original', '[]', 'খামরাহ ওয়াহা', 'An attar inspired by Khamrah Waha from Lattafa. It is made by Khanjar, not by Lattafa, and Khanjar is not connected with Lattafa. Waha is the Arabic word for oasis. Slim attar bottle, small enough for a pocket.', 'আতরটি Lattafa-এর Khamrah Waha থেকে অনুপ্রাণিত। এটি Khanjar-এর তৈরি, Lattafa-এর নয়, এবং Lattafa-এর সঙ্গে Khanjar-এর কোনো সম্পর্ক নেই। আরবি ভাষায় ওয়াহা মানে মরূদ্যান। সরু আতরের বোতল, পকেটেই রাখা যায়।', 0, 7),
+('dior-sauvage', 'Inspired by Dior Sauvage', 'Dior Sauvage থেকে অনুপ্রাণিত', 'attar', '["attars","inspired"]', 0, 'original', '[]', 'ডিওর স্যাভেজ সভাজ', 'A Khanjar attar inspired by Dior Sauvage. It is not made by Dior, and Khanjar is not connected with Dior.', 'Dior Sauvage থেকে অনুপ্রাণিত Khanjar-এর আতর। এটি Dior-এর তৈরি নয় এবং Dior-এর সঙ্গে Khanjar-এর কোনো সম্পর্ক নেই।', 0, 8);
+INSERT INTO sizes (product_id, ml, price, stock) VALUES
+('hawas-fire', 30, 850, NULL),
+('hawas-fire', 50, NULL, NULL),
+('hawas-fire', 100, NULL, NULL),
+('khamrah-qahwah', 30, 850, NULL),
+('khamrah-qahwah', 50, NULL, NULL),
+('khamrah-qahwah', 100, NULL, NULL),
+('mukhallat-ahmar', 30, 850, NULL),
+('mukhallat-ahmar', 50, NULL, NULL),
+('mukhallat-ahmar', 100, NULL, NULL),
+('marsh-mellow', 30, 850, NULL),
+('marsh-mellow', 50, NULL, NULL),
+('marsh-mellow', 100, NULL, NULL),
+('vampire-blood', 30, 850, NULL),
+('vampire-blood', 50, NULL, NULL),
+('vampire-blood', 100, NULL, NULL),
+('badeeh-al-oudh', 3, NULL, NULL),
+('badeeh-al-oudh', 6, 350, NULL),
+('badeeh-al-oudh', 12, NULL, NULL),
+('khamrah-waha', 3, NULL, NULL),
+('khamrah-waha', 6, 350, NULL),
+('khamrah-waha', 12, NULL, NULL),
+('dior-sauvage', 3, NULL, NULL),
+('dior-sauvage', 6, 350, NULL),
+('dior-sauvage', 12, NULL, NULL);
+INSERT INTO settings (id, data) VALUES (1, '{"whatsapp":"+880 1845-014184","shipIn":70,"shipOut":110,"freeOn":true,"freeFrom":2000,"giftOn":true,"giftPrice":50,"lowStock":5,"payments":{"bkash":{"on":true,"en":"","bn":""},"nagad":{"on":true,"en":"","bn":""},"rocket":{"on":true,"en":"","bn":""},"bank":{"on":true,"en":"","bn":""}}}');
