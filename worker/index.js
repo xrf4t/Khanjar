@@ -13,7 +13,7 @@ async function handle(req,env){
   try{
     if(p==='/admin'||p.startsWith('/admin/'))return await admin(req,env,url);
     if(p==='/api/orders')return req.method==='POST'?await saveOrder(req,env,url):fail(405,'method');
-    if(p==='/sitemap.xml'){const d=await loadStore(env);return new Response(sitemap(d.business,store(d,SVG).pages),{headers:{'content-type':'application/xml; charset=utf-8','cache-control':'public, max-age=3600'}})}
+    if(p==='/sitemap.xml'){const d=await loadStore(env);return new Response(sitemap(d.business,pagesFor(d).S.pages),{headers:{'content-type':'application/xml; charset=utf-8','cache-control':'public, max-age=3600'}})}
     if(p.startsWith('/photo/'))return await photo(env,p.slice(7));
     if(req.method==='GET'||req.method==='HEAD'){const r=await page(env,url);if(r)return r}
   }catch(e){
@@ -32,16 +32,19 @@ export async function loadStore(env){
   const business={...defaults.business,whatsapp:s.whatsapp,deliveryInsideDhaka:s.shipIn,deliveryOutsideDhaka:s.shipOut,freeOn:s.freeOn,freeDeliveryFrom:s.freeFrom,giftOn:s.giftOn,giftBox:s.giftPrice};
   return {business,products,payments:s.payments,stock:ss.results};
 }
+// building the pages is the slow part, so they are kept until a product, price, stock or setting changes
+let kept={};
+function pagesFor(d){const k=JSON.stringify(d);if(k!==kept.k)kept={k,S:store(d,SVG),site:{}};return kept}
 async function page(env,url){
   let p=url.pathname;
   if(p.endsWith('.html'))return Response.redirect(url.origin+p.slice(0,-5).replace(/(^|\/)index$/,'$1')+url.search,307);
   if(p==='/bn')return Response.redirect(url.origin+'/bn/'+url.search,307);
   const m=p.match(/^\/(bn\/)?([a-z0-9-]*)$/);if(!m)return;
   const lang=m[1]?'bn':'en',pg=m[2]||'index';
-  const S=store(await loadStore(env),SVG);
+  const K=pagesFor(await loadStore(env)),S=K.S;
   if(!S.pages.includes(pg)&&!pg.startsWith('product-'))return;
   const ok=S.pages.includes(pg)&&pg!=='404';
-  return new Response(doc(S.site(lang,false),lang,ok?pg:'404',lang==='en'?'assets/':'../assets/'),{status:ok?200:404,headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'strict-origin-when-cross-origin','content-security-policy':"base-uri 'self'; object-src 'none'; frame-ancestors 'none'"}});
+  return new Response(doc(K.site[lang]??=S.site(lang,false),lang,ok?pg:'404',lang==='en'?'assets/':'../assets/'),{status:ok?200:404,headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'strict-origin-when-cross-origin','content-security-policy':"base-uri 'self'; object-src 'none'; frame-ancestors 'none'"}});
 }
 async function photo(env,id){
   const r=/^[a-f0-9-]{36}$/.test(id)&&await env.DB.prepare('SELECT type, data FROM photos WHERE id = ?').bind(id).first();
