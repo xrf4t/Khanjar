@@ -99,23 +99,29 @@ async function orders({D,req}){const q=await filters(req);const {w,v}=where(q),p
 
 /* ---------- products ---------- */
 async function products({D}){const [p,s]=await D.batch([D.prepare('SELECT * FROM products ORDER BY sort, id'),D.prepare('SELECT * FROM sizes ORDER BY ml')]);
-  return json({products:p.results.map(x=>({...x,cats:JSON.parse(x.cats),gallery:undefined,sizes:s.results.filter(z=>z.product_id===x.id).map(({ml,price,stock})=>({ml,price,stock}))}))})}
+  return json({products:p.results.map(x=>({...x,cats:JSON.parse(x.cats),gallery:JSON.parse(x.gallery),sizes:s.results.filter(z=>z.product_id===x.id).map(({ml,price,stock})=>({ml,price,stock}))}))})}
 const int=(v,max)=>v===null||Number.isInteger(v)&&v>=0&&v<=max;
+// photos that no product uses any more, once they are an hour old
+const UNUSED="DELETE FROM photos WHERE created_at < ? AND '/photo/' || id NOT IN (SELECT photo FROM products UNION SELECT j.value FROM products p, json_each(p.gallery) j)";
 async function saveProduct({D,req,id}){const b=await readJson(req,20000),s=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';if(!b)return fail(400,'invalid');
   const p={name:s(b.name,80),bn:s(b.name_bn,80),en:s(b.en,1500),tbn:s(b.bn,1500)},cats=['perfumes','arabian','attars','inspired'].filter(c=>Array.isArray(b.cats)&&b.cats.includes(c));
   if(p.name.length<2)return fail(400,'name');if(!['perfume','attar'].includes(b.type)||!cats.length)return fail(400,'invalid');
   const z=b.sizes;if(!Array.isArray(z)||!z.length||z.length>8||new Set(z.map(x=>x?.ml)).size!==z.length||z.some(x=>!Number.isInteger(x?.ml)||x.ml<1||x.ml>1000||!int(x.price,1000000)||!int(x.stock,100000)))return fail(400,'sizes');
-  const old=id&&await D.prepare('SELECT photo FROM products WHERE id = ?').bind(id).first();if(id&&!old)return fail(404,'product');
-  const photo=b.photo==='original'&&old?.photo==='original'||b.photo===''||/^\/photo\/[a-f0-9-]{36}$/.test(b.photo)&&await D.prepare('SELECT 1 FROM photos WHERE id = ?').bind(b.photo.slice(7)).first()?b.photo:null;if(photo===null)return fail(400,'photo');
+  const old=id&&await D.prepare('SELECT photo, gallery FROM products WHERE id = ?').bind(id).first();if(id&&!old)return fail(404,'product');
+  const stored=async x=>/^\/photo\/[a-f0-9-]{36}$/.test(x)&&!!await D.prepare('SELECT 1 FROM photos WHERE id = ?').bind(x.slice(7)).first();
+  const photo=b.photo==='original'&&old?.photo==='original'||b.photo===''||await stored(b.photo)?b.photo:null;if(photo===null)return fail(400,'photo');
+  // more photos: the ones the product already has, or newly uploaded ones
+  const had=old?JSON.parse(old.gallery):[],more=b.gallery===undefined?had:b.gallery;if(!Array.isArray(more)||more.length>6||new Set(more).size!==more.length)return fail(400,'photo');
+  for(const x of more)if(typeof x!=='string'||!(x.startsWith('/photo/')?await stored(x):had.includes(x)))return fail(400,'photo');
   let pid=id;if(!pid){const base=p.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'product',have=new Set((await D.prepare('SELECT id FROM products').all()).results.map(x=>x.id));pid=base;for(let i=2;have.has(pid)||/^\d+$/.test(pid);i++)pid=`${base}-${i}`}
-  const v=[pid,p.name,p.bn,b.type,JSON.stringify(cats),b.popular?1:0,photo,p.en,p.tbn,b.out?1:0];
-  const r=await D.batch([id?D.prepare('UPDATE products SET name=?2, name_bn=?3, type=?4, cats=?5, popular=?6, photo=?7, en=?8, bn=?9, out=?10 WHERE id=?1').bind(...v):D.prepare('INSERT INTO products (id,name,name_bn,type,cats,popular,photo,en,bn,out,sort) SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,COALESCE(MAX(sort),0)+1 FROM products').bind(...v),
+  const v=[pid,p.name,p.bn,b.type,JSON.stringify(cats),b.popular?1:0,photo,p.en,p.tbn,b.out?1:0,JSON.stringify(more)];
+  const r=await D.batch([id?D.prepare('UPDATE products SET name=?2, name_bn=?3, type=?4, cats=?5, popular=?6, photo=?7, en=?8, bn=?9, out=?10, gallery=?11 WHERE id=?1').bind(...v):D.prepare('INSERT INTO products (id,name,name_bn,type,cats,popular,photo,en,bn,out,gallery,sort) SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,COALESCE(MAX(sort),0)+1 FROM products').bind(...v),
     D.prepare(`DELETE FROM sizes WHERE product_id = ? AND ml NOT IN (${z.map(()=>'?')})`).bind(pid,...z.map(x=>x.ml)),
     // stock that was not changed in the form is left alone, because an order may have changed it in the meantime
     ...z.map(x=>D.prepare('INSERT INTO sizes (product_id, ml, price, stock) VALUES (?1,?2,?3,?4) ON CONFLICT (product_id, ml) DO UPDATE SET price = ?3, stock = CASE WHEN ?5 = 1 THEN stock ELSE ?4 END').bind(pid,x.ml,x.price,x.stock,x.same?1:0)),
-    D.prepare("DELETE FROM photos WHERE created_at < ? AND '/photo/' || id NOT IN (SELECT photo FROM products)").bind(now()-3600)]);
+    D.prepare(UNUSED).bind(now()-3600)]);
   return json({id:pid},id?200:201)}
-async function delProduct({D,id}){const r=await D.batch([D.prepare('DELETE FROM sizes WHERE product_id = ?').bind(id),D.prepare('DELETE FROM products WHERE id = ?').bind(id),D.prepare("DELETE FROM photos WHERE '/photo/' || id NOT IN (SELECT photo FROM products) AND created_at < ?").bind(now()-3600)]);return r[1].meta.changes?json({ok:true}):fail(404,'product')}
+async function delProduct({D,id}){const r=await D.batch([D.prepare('DELETE FROM sizes WHERE product_id = ?').bind(id),D.prepare('DELETE FROM products WHERE id = ?').bind(id),D.prepare(UNUSED).bind(now()-3600)]);return r[1].meta.changes?json({ok:true}):fail(404,'product')}
 async function upload({D,req}){const b=await readBytes(req,1000000);if(!b)return fail(413,'big');
   const s=String.fromCharCode(...b.slice(0,12)),type=s.startsWith('\x89PNG\r\n\x1a\n')?'image/png':s.startsWith('\xff\xd8\xff')?'image/jpeg':s.startsWith('RIFF')&&s.slice(8)==='WEBP'?'image/webp':'';if(!type)return fail(415,'type');
   const id=crypto.randomUUID();await D.prepare('INSERT INTO photos (id, type, data, created_at) VALUES (?,?,?,?)').bind(id,type,b,now()).run();return json({photo:'/photo/'+id},201)}

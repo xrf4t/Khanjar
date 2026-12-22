@@ -29,4 +29,6 @@ Never put either one in this repository. After this version is live, products an
 
 Going back: Cloudflare, khanjar, Deployments, Rollback restores the code only. The data has its own history: `npx wrangler d1 time-travel restore khanjar --timestamp=...` (7 days on the free plan).
 
+Test site: pushing to the `staging` branch updates `khanjar-staging` (`wrangler.staging.jsonc`), which has its own database and its own two secrets. Nothing there reaches the live shop.
+
 Local test: put test secrets in `.dev.vars` (never committed), then `npx wrangler d1 migrations apply khanjar --local` and `npx wrangler dev`.

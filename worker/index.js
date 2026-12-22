@@ -5,7 +5,9 @@ import {SVG,CITY,BD} from './data.mjs';
 import {admin} from './admin.js';
 import {now,json,fail,readJson,sameSite,tooMany,who,SETTINGS} from './lib.js';
 
-export default {async fetch(req,env){
+// the test site (wrangler.staging.jsonc) stays out of Google
+export default {async fetch(req,env){const r=await handle(req,env);if(!env.TEST_SITE)return r;const h=new Headers(r.headers);h.set('x-robots-tag','noindex, nofollow');return new Response(r.body,{status:r.status,headers:h})}};
+async function handle(req,env){
   const url=new URL(req.url),p=url.pathname;
   try{
     if(p==='/admin'||p.startsWith('/admin/'))return await admin(req,env,url);
@@ -17,7 +19,7 @@ export default {async fetch(req,env){
     if(p.startsWith('/admin')||p.startsWith('/api'))return fail(500,'server');
   }
   return env.ASSETS.fetch(req); // files, and the ready-made pages if the database cannot be reached
-}};
+}
 
 /* ---------- shop ---------- */
 export async function loadStore(env){
