@@ -1,6 +1,6 @@
 // Shop behaviour: bottle line-up, filters, cart and WhatsApp messages.
 (()=>{
-const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],KEY='khanjar-cart-2',AREA='khanjar-area';
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],KEY='khanjar-cart-2';
 let K=window.KHANJAR,mem=[];const img=n=>window.KHANJAR_IMG?.[n]||K.a+'img/'+n;const T=()=>K.t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>new Intl.NumberFormat(K.lang==='bn'?'bn-BD':'en-US').format(n);
@@ -8,9 +8,9 @@ const num=n=>new Intl.NumberFormat(K.lang==='bn'?'bn-BD':'en-US').format(n);
 const unit=x=>(K.products[x.id].sizes[x.s].price||0)+(x.g?K.gift:0); // price of one bottle, gift box included; a price still to come counts as 0
 const load=()=>{let c=mem;try{c=JSON.parse(localStorage.getItem(KEY))||mem}catch{}return Array.isArray(c)?c.map(x=>({...x,q:Math.min(99,Math.floor(+x?.q)||0),g:!!x?.g})).filter(x=>K.products[x.id]?.sizes[x.s]&&!K.products[x.id].out&&x.q>0):[]};
 const save=c=>{mem=c;try{localStorage.setItem(KEY,JSON.stringify(c))}catch{}badge();checkout()};
-/* delivery area: 'in' or 'out' of Dhaka, '' until chosen */
-let areaMem='';const area=()=>{let a=areaMem;try{a=localStorage.getItem(AREA)||a}catch{}return a==='in'||a==='out'?a:''};
-const setArea=a=>{areaMem=a;try{localStorage.setItem(AREA,a)}catch{}};
+/* delivery: 'in' or 'out' of Dhaka, worked out from the address at checkout, '' until it is known. The customer never picks it */
+const area=()=>{if(CITY.length)return zone();try{return JSON.parse(sessionStorage.getItem(CO))?.zone||''}catch{return ''}};
+const rates=x=>x.replace('{in}',num(K.ship.in)).replace('{out}',num(K.ship.out)),near=a=>T()[a+'S'];
 const badge=()=>{const n=load().reduce((a,x)=>a+x.q,0);$$('.n').forEach(e=>{e.textContent=num(n);e.hidden=!n})};
 const meta=s=>s.price==null?(s.ml==null?T().bothSoon:num(s.ml)+' '+T().ml+' · '+T().priceSoon):(s.ml==null?T().sizeSoon:num(s.ml)+' '+T().ml)+' · ৳'+num(s.price);
 const put=(c,n)=>{const x=c.find(x=>x.id===n.id&&x.s===n.s&&!x.g===!n.g);x?x.q=Math.min(99,x.q+n.q):c.push(n);return c};
@@ -25,7 +25,7 @@ function drawCart(){
     return `<li><span class="th">${p.photo?`<img src="${img(x.id+'.webp')}" alt="">`:''}</span><div><a href="${p.href}">${esc(p.name)}</a><p>${meta(s)}</p><span class="qty"><button data-cq="${i},-1" aria-label="${t.less}">−</button><output>${num(x.q)}</output><button data-cq="${i},1" aria-label="${t.more}">+</button></span><button class="link" data-cq="${i},-99">${t.remove}</button><label class="gift"><input type="checkbox" data-cg="${i}"${x.g?' checked':''}><span>${t.gift} <b>${t.giftEach}</b></span></label></div></li>`}).join('');
   const free=sum>=K.free,a=area(),ship=free?0:a?K.ship[a]:0;
   dlg.setAttribute('aria-label',t.cartH);
-  dlg.innerHTML=`<div class="dh"><h2>${t.cartH}</h2><button class="sq ico" data-close aria-label="${t.close}">${X}</button></div>`+(c.length?`<ul>${rows}</ul><div class="sum">${free?'':`<fieldset class="area"><legend>${t.areaH}</legend>${['in','out'].map(k=>`<label><input type="radio" name="area" data-area="${k}"${a===k?' checked':''}><span>${t[k+'D']} <b>৳${num(K.ship[k])}</b></span></label>`).join('')}</fieldset>`}${ship?`<p class="ship"><span>${t.charge}</span><span>৳${num(ship)}</span></p>`:''}<p class="tot"><span>${t.total}</span><b>${priced?'৳'+num(sum+ship):t.totalSoon}</b></p>${priced&&priced<c.length?`<p class="muted">${t.totalSome}</p>`:''}${free?`<p class="free">${t.freeYes}</p>`:`<p class="muted">${a?'':t.plus} ${priced===c.length?t.freeMore.replace('{n}',num(K.free-sum)):''}</p>`}<a class="btn gold" id="checkout" href="${K.checkout}">${t.checkout}</a>${K.wa?`<a class="btn line" data-wa="cart" target="_blank" rel="noopener" href="https://wa.me/${K.wa}">${t.wa}</a>`:`<button class="btn line" data-wa="cart">${t.wa}</button>`}</div>`:`<div class="mt"><p>${t.empty}</p><a class="btn gold" href="${K.shop}">${t.go}</a></div>`);
+  dlg.innerHTML=`<div class="dh"><h2>${t.cartH}</h2><button class="sq ico" data-close aria-label="${t.close}">${X}</button></div>`+(c.length?`<ul>${rows}</ul><div class="sum">${ship?`<p class="dz">${t.co.cost}: ${near(a)} — ৳${num(ship)}</p>`:''}<p class="tot"><span>${t.total}</span><b>${priced?'৳'+num(sum+ship):t.totalSoon}</b></p>${priced&&priced<c.length?`<p class="muted">${t.totalSome}</p>`:''}${free?`<p class="free">${t.freeYes}</p>`:`<p class="muted">${a?'':rates(t.plus)} ${priced===c.length?t.freeMore.replace('{n}',num(K.free-sum)):''}</p>`}<a class="btn gold" id="checkout" href="${K.checkout}">${t.checkout}</a>${K.wa?`<a class="btn line" data-wa="cart" target="_blank" rel="noopener" href="https://wa.me/${K.wa}">${t.wa}</a>`:`<button class="btn line" data-wa="cart">${t.wa}</button>`}</div>`:`<div class="mt"><p>${t.empty}</p><a class="btn gold" href="${K.shop}">${t.go}</a></div>`);
 }
 const openCart=()=>{drawCart();if(!dlg.open)dlg.showModal()};
 const text=(kind,b)=>{
@@ -34,7 +34,7 @@ const text=(kind,b)=>{
   if(kind==='back')return T().waBack+' '+K.products[b.dataset.id].name;
   let sum=0,all=true;const l=items.map(x=>{const p=K.products[x.id],s=p.sizes[x.s];sum+=unit(x)*x.q;if(s.price==null)all=false;return `- ${p.name}${s.ml!=null?` ${num(s.ml)} ${T().ml}`:''} × ${num(x.q)}${x.g?`, ${T().giftMsg}`:''}${s.price!=null?` = ৳${num(unit(x)*x.q)}`:` (${T().askPrice})`}`});
   const free=sum>=K.free,a=area(),ship=!free&&kind==='cart'&&a?K.ship[a]:0;
-  const del=free?T().freeMsg:ship?`${T().charge} (${T()[a+'D']}): ৳${num(ship)}`:kind==='cart'?T().noArea:'';
+  const del=free?T().freeMsg:ship?`${T().co.cost}: ${near(a)} — ৳${num(ship)}`:kind==='cart'?rates(T().noArea):'';
   return T().waMsg+'\n'+l.join('\n')+(del?'\n'+del:'')+(all?`\n${T().total}: ৳${num(sum+ship)}`:'');
 };
 const size=box=>+($('input[type=radio]:checked',box)?.value??K.products[box.dataset.product].d),qty=box=>+($('[data-n]',box)?.dataset.n||1),gift=box=>!!$('[data-gift]',box)?.checked;
@@ -54,37 +54,27 @@ const keep=()=>{try{sessionStorage.setItem(CO,JSON.stringify(fm))}catch{}};
 const C=()=>K.t.co,say=x=>K.lang==='bn'?(x.b||x[1]):(x.n||x[0]);
 const divn=()=>BD.find(x=>x.n===fm.div),dist=()=>divn()?.d.find(x=>x.n===fm.dist),cityArea=()=>CITY.find(x=>x[0]===fm.thana);
 const thana=()=>(fm.dist==='Dhaka'&&cityArea())||dist()?.u.find(x=>x[0]===fm.thana);
-/* zone, division, district and thana always agree. fm.auto = the zone was set by a dropdown, not by the customer */
-function setZone(z){const was=area();setArea(z);fm.auto=false;
-  if(z==='in'){if(fm.dist!=='Dhaka'||!cityArea())fm.thana='';fm.div=fm.dist='Dhaka'}
-  else if(was==='in'){fm.div=fm.dist=fm.thana=''}
-  keep()}
-/* the zone can also change in the cart or in another tab: a place that does not fit it any more must be chosen again */
-function fitPlace(){const a=area();if(!CITY.length)return;
-  if(a==='in'&&(fm.div&&fm.div!=='Dhaka'||fm.dist&&fm.dist!=='Dhaka'||fm.thana&&!cityArea())){fm.div=fm.dist='Dhaka';fm.thana='';keep()}
-  else if(a==='out'&&fm.dist==='Dhaka'&&cityArea()){fm.thana='';keep()}}
+/* only the city areas count as inside Dhaka: every other district, and Keraniganj, Savar, Dhamrai, Dohar and Nawabganj, are outside */
+const zone=()=>!divn()?'':fm.div!=='Dhaka'?'out':!dist()?'':fm.dist!=='Dhaka'?'out':!thana()?'':cityArea()?'in':'out';
 function setPlace(k,v){fm[k]=v;if(k==='div')fm.dist='';if(k!=='thana')fm.thana='';
-  if(k==='thana'){if(fm.dist==='Dhaka'&&v){setArea(cityArea()?'in':'out');fm.auto=true}}
-  else if(v&&v!=='Dhaka'){setArea('out');fm.auto=true}
-  else if(v==='Dhaka'&&fm.auto){setArea('');fm.auto=false}
-  keep()}
+  fm.zone=zone();keep()}
 const phone=v=>{const d=(v||'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/[\s().+-]/g,'').replace(/^(00)?88(?=01)/,'');return /^01[3-9]\d{8}$/.test(d)?d:''};
 function sums(){const c=load(),o={c,goods:0,gifts:0,n:0,all:true};
   for(const x of c){const p=K.products[x.id].sizes[x.s].price;if(p==null)o.all=false;else o.goods+=p*x.q;if(x.g){o.gifts+=K.gift*x.q;o.n+=x.q}}
   const a=area();o.sum=o.goods+o.gifts;o.free=o.sum>=K.free;o.ship=o.free?0:a?K.ship[a]:null;o.total=o.sum+(o.ship||0);return o}
 const tk=n=>'৳'+num(n);
-const lines=o=>{const t=C(),a=area();return [[t.sub,tk(o.goods)],...(o.gifts?[[`${t.giftL} (${num(o.n)})`,tk(o.gifts)]]:[]),[t.cost+(a?` (${T()[a+'D']})`:''),o.free?t.free:o.ship==null?t.pick:tk(o.ship)],[o.all?T().total:t.soFar,tk(o.total),1]]};
-const table=o=>lines(o).map(([k,v,b])=>`<p class="${b?'tot':'ship'}"><span>${k}</span><b>${v}</b></p>`).join('')+(o.all?'':`<p class="muted">${T().totalSome}</p>`);
+const lines=o=>{const t=C(),a=area();return [[t.sub,tk(o.goods)],...(o.gifts?[[`${t.giftL} (${num(o.n)})`,tk(o.gifts)]]:[]),[t.cost,(a?near(a)+' — ':'')+(o.free?t.free:o.ship==null?t.pick:tk(o.ship)),2],[o.all?T().total:t.soFar,tk(o.total),1]]};
+const table=o=>lines(o).map(([k,v,b])=>b===2?`<p class="dz" data-zone="${area()}">${k}: ${v}</p>`:`<p class="${b?'tot':'ship'}"><span>${k}</span><b>${v}</b></p>`).join('')+(o.all?'':`<p class="muted">${T().totalSome}</p>`);
 function errors(){const t=C(),e={};
   if((fm.name||'').trim().length<2)e.name=t.eName;
   if(!phone(fm.phone))e.phone=(fm.phone||'').trim()?t.ePhone2:t.ePhone;
   if((fm.email||'').trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(fm.email.trim()))e.email=t.eEmail;
-  if(!area())e.zone=t.eZone;if(!divn())e.div=t.eDiv;if(!dist())e.dist=t.eDist;
+  if(!divn())e.div=t.eDiv;if(!dist())e.dist=t.eDist;else if(fm.dist==='Dhaka'&&!thana())e.thana=t.eThana;
   if((fm.addr||'').trim().length<5)e.addr=t.eAddr;if(!fm.agree)e.agree=t.eAgree;return e}
 const place=()=>[divn(),dist(),thana()].filter(Boolean).map(say).join(ARROW);
-function order(){const t=C(),o=sums(),a=area();
+function order(){const t=C(),o=sums();
   const items=o.c.map((x,i)=>{const p=K.products[x.id],s=p.sizes[x.s];return `${num(i+1)}. ${p.name}, ${num(s.ml)} ${T().ml} × ${num(x.q)}${s.price==null?` (${T().askPrice})`:` = ${tk(s.price*x.q)}`}${x.g?` (+ ${t.giftL})`:''}`});
-  return [T().waMsg,...items,'',...lines(o).map(([k,v])=>`${k}: ${v}`),`${t.pay}: ${t.cod}`,'',`${t.name}: ${fm.name.trim()}`,`${t.phone}: +88${phone(fm.phone)}`,...((fm.email||'').trim()?[`${t.email}: ${fm.email.trim()}`]:[]),`${t.zone}: ${T()[a+'D']}`,`${t.area}: ${place()}`,`${t.addr}: ${fm.addr.trim()}`,...((fm.notes||'').trim()?[`${t.notes}: ${fm.notes.trim()}`]:[])].join('\n')}
+  return [T().waMsg,...items,'',...lines(o).map(([k,v])=>`${k}: ${v}`),`${t.pay}: ${t.cod}`,'',`${t.name}: ${fm.name.trim()}`,`${t.phone}: +88${phone(fm.phone)}`,...((fm.email||'').trim()?[`${t.email}: ${fm.email.trim()}`]:[]),`${t.area}: ${place()}`,`${t.addr}: ${fm.addr.trim()}`,...((fm.notes||'').trim()?[`${t.notes}: ${fm.notes.trim()}`]:[])].join('\n')}
 const waLink=()=>`https://wa.me/${K.wa}?text=${encodeURIComponent(order())}`;
 const opts=(list,first,v)=>`<option value="">${first}</option>`+list.map(x=>{const id=x.n||x[0];return `<option value="${esc(id)}"${id===v?' selected':''}>${esc(say(x))}</option>`}).join('');
 const thumb=x=>`<span class="th">${K.products[x.id].photo?`<img src="${img(x.id+'.webp')}" alt="">`:`<small>${C().noPhoto}</small>`}</span>`;
@@ -94,19 +84,20 @@ function showErrors(){const r=$('[data-checkout]'),e=tried?errors():{};
   const n=Object.keys(e).length;$('[data-fix]',r).hidden=!n;return n}
 /* what was placed: if the cart or the zone changes afterwards, the customer reviews the order again */
 const made=()=>JSON.stringify([load(),area()]);
-function checkout(){const r=$('[data-checkout]');if(!r)return;fitPlace();const o=sums(),t=C(),f=$('form',r),done=$('[data-done]',r),sent=fm.placed===made()&&o.c.length&&!Object.keys(errors()).length;
+function checkout(){const r=$('[data-checkout]');if(!r)return;const o=sums(),t=C(),f=$('form',r),done=$('[data-done]',r),sent=fm.placed===made()&&o.c.length&&!Object.keys(errors()).length;
   f.hidden=!o.c.length||!!sent;$('[data-none]',r).hidden=!!o.c.length;$('[data-none] p',r).textContent=thanks?t.thanks:T().empty;done.hidden=!sent;$('h1',r).textContent=sent?t.doneH:t.h;
   if(sent){done.innerHTML=`<div class="panel"><p class="lead">${t.doneP}</p><a class="btn gold" target="_blank" rel="noopener" href="${esc(waLink())}">${t.open}</a><p class="muted">${t.doneHelp}</p><div class="acts"><button class="btn line" type="button" data-copy>${T().copy}</button><button class="btn line" type="button" data-edit>${t.edit}</button><button class="btn line" type="button" data-finish>${t.finish}</button></div></div>
 <div class="cols"><div class="panel"><h2>${t.review}</h2><ul class="rev">${o.c.map(x=>{const p=K.products[x.id],s=p.sizes[x.s];return `<li>${thumb(x)}<div><b>${esc(p.name)}</b><p>${num(s.ml)} ${T().ml} × ${num(x.q)}${x.g?` · ${T().giftMsg}`:''}</p></div><strong>${s.price==null?T().priceSoon:tk(s.price*x.q)}</strong></li>`}).join('')}</ul><div class="lines">${table(o)}</div></div>
-<div class="panel"><h2>${t.ship}</h2><dl class="biz">${[[t.name,fm.name],[t.phone,'+88'+phone(fm.phone)],[t.email,fm.email],[t.zone,T()[area()+'D']],[t.area,place()],[t.addr,fm.addr],[t.pay,t.cod],[t.notes,fm.notes]].filter(x=>(x[1]||'').trim()).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1].trim())}</dd></div>`).join('')}</dl></div></div><details class="panel"><summary>${t.see}</summary><pre></pre></details>`;$('pre',done).textContent=order();return}
+<div class="panel"><h2>${t.ship}</h2><dl class="biz">${[[t.name,fm.name],[t.phone,'+88'+phone(fm.phone)],[t.email,fm.email],[t.area,place()],[t.addr,fm.addr],[t.pay,t.cod],[t.notes,fm.notes]].filter(x=>(x[1]||'').trim()).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1].trim())}</dd></div>`).join('')}</dl></div></div><details class="panel"><summary>${t.see}</summary><pre></pre></details>`;$('pre',done).textContent=order();return}
   if(!o.c.length)return;
   $('[data-review]',r).innerHTML=o.c.map((x,i)=>{const p=K.products[x.id],s=p.sizes[x.s];return `<li>${thumb(x)}<div><a href="${p.href}">${esc(p.name)}</a><p>${num(s.ml)} ${T().ml}${s.price==null?'':` · ${tk(s.price)}`}${x.g?` · ${T().giftMsg}`:''}</p><span class="qty"><button type="button" data-co="${i},-1"${x.q<2?' disabled':''} aria-label="${T().less}: ${esc(p.name)}">−</button><output>${num(x.q)}</output><button type="button" data-co="${i},1" aria-label="${T().more}: ${esc(p.name)}">+</button></span></div><div class="end"><strong>${s.price==null?T().priceSoon:tk(s.price*x.q)}</strong><button type="button" class="bin" data-co="${i},0" aria-label="${T().remove}: ${esc(p.name)}">${BIN}</button></div></li>`}).join('');
-  for(const i of $$('[data-f]',r)){const k=i.dataset.f;if(k==='zone')i.checked=i.value===area();else if(k==='agree')i.checked=!!fm.agree;else if(i.tagName!=='SELECT'&&i.value!==(fm[k]||''))i.value=fm[k]||''}
+  for(const i of $$('[data-f]',r)){const k=i.dataset.f;if(k==='agree')i.checked=!!fm.agree;else if(i.tagName!=='SELECT'&&i.value!==(fm[k]||''))i.value=fm[k]||''}
   const sel=k=>$(`select[data-f=${k}]`,r),D=dist();
   sel('div').innerHTML=opts(BD,t.pDiv,fm.div);
   sel('dist').innerHTML=opts(divn()?.d||[],divn()?t.pDist:t.pDist0,fm.dist);sel('dist').disabled=!divn();
   const th=sel('thana');th.disabled=!D;const grp=(l,x)=>`<optgroup label="${l}">${x.map(y=>`<option value="${esc(y[0])}"${y[0]===fm.thana?' selected':''}>${esc(say(y))}</option>`).join('')}</optgroup>`;
-  th.innerHTML=!D?opts([],t.pThana0):fm.dist!=='Dhaka'?opts(D.u,t.pThana,fm.thana):`<option value="">${t.pThana}</option>`+grp(T().inD,CITY)+(area()==='in'?'':grp(t.outCity,D.u));
+  th.innerHTML=!D?opts([],t.pThana0):fm.dist!=='Dhaka'?opts(D.u,t.pThana,fm.thana):`<option value="">${t.pThana}</option>`+grp(T().inD,CITY)+grp(t.outCity,D.u);
+  const must=fm.dist==='Dhaka';th.setAttribute('aria-required',must);$('[data-opt]',r).hidden=must;$('[data-must]',r).hidden=!must; // in Dhaka district the thana decides the delivery charge
   const g=$('[data-allgift]',r),n=o.c.filter(x=>x.g).length;g.checked=n===o.c.length;g.indeterminate=n>0&&n<o.c.length;
   $('[data-sum]',r).innerHTML=table(o)+(o.free?`<p class="free">${T().freeYes}</p>`:o.all?`<p class="muted">${T().freeMore.replace('{n}',num(K.free-o.sum))}</p>`:'');
   $('[data-left]',r).textContent=t.left.replace('{n}',num((fm.notes||'').length)).replace('{m}',num($('textarea',r).maxLength));
@@ -123,7 +114,7 @@ function coClick(b){const d=b.dataset,r=$('[data-checkout]');
   else return false;return true}
 function coInput(i){const k=i.dataset.f;
   if('allgift'in i.dataset){save(load().reduce((c,x)=>put(c,{...x,g:i.checked}),[]));return}
-  if(k==='zone')setZone(i.value);else if(i.tagName==='SELECT')setPlace(k,i.value);else{fm[k]=k==='agree'?i.checked:i.value;keep()}
+  if(i.tagName==='SELECT')setPlace(k,i.value);else{fm[k]=k==='agree'?i.checked:i.value;keep()}
   checkout()}
 
 /* bottle line-up on the home page */
@@ -170,7 +161,7 @@ document.addEventListener('click',e=>{
   else if('clear'in d){cat='all';$('[data-shop] input').value='';filter()}
 });
 document.addEventListener('input',e=>{if(e.target.closest('[data-checkout]'))return coInput(e.target);
-  if(e.target.type==='search')filter();const ar=e.target.dataset.area;if(ar){setZone(ar);checkout();drawCart();$(`[data-area=${ar}]`,dlg).focus();return}
+  if(e.target.type==='search')filter();
   const i=e.target.dataset.cg;if(i){const c=load(),x=c[i],g=!x.g,twin=c.findIndex(y=>y!==x&&y.id===x.id&&y.s===x.s&&!y.g===!g);if(twin<0)x.g=g;else{c[twin].q=Math.min(99,c[twin].q+x.q);c.splice(i,1)}save(c);drawCart();$$('[data-cg]',dlg)[Math.min(i,c.length-1)].focus()}
   if(e.target.type==='radio')$('[data-price]').innerHTML=e.target.dataset.meta});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);if(e.target.closest('[data-line]')&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}});
